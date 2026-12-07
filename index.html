@@ -1,0 +1,1876 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Günlük İşler</title>
+<meta name="description" content="Kişisel günlük yapılacaklar, alışkanlık ve hedef takibi.">
+<meta name="theme-color" content="#0e0a0c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Günlük İşler">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<script src="config.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700;800&display=swap">
+<style>
+  /* Koyu bordo ve siyah tema: açık ve koyu modda aynı */
+  :root, :root[data-theme=light], :root[data-theme=dark] {
+    color-scheme: dark;
+    --bg: #0e0a0c;
+    --card: #1a1114;
+    --ink: #f3e8ea;
+    --muted: #b09ca1;
+    --line: #3b252b;
+    --accent: #8c1d33;
+    --accent-ink: #e9909f;
+    --accent-soft: #3a121c;
+    --high: #d0413f;
+    --mid: #d49a3c;
+    --low: #4f9d62;
+    --red-bg: #2c1316;
+    --red-line: #5e2228;
+    --late-bg: #3d1418;
+    --green-bg: #142319;
+    --green-line: #2a4a33;
+  }
+  body { background: radial-gradient(ellipse at top, #2a0d15 0%, var(--bg) 55%) fixed; }
+  * { box-sizing: border-box; min-width: 0; }
+  [hidden] { display: none !important; }
+  body {
+    margin: 0;
+    font: 16px/1.5 "Segoe UI", system-ui, -apple-system, sans-serif;
+    background-color: var(--bg);
+    color: var(--ink);
+    overflow-x: clip;
+  }
+  .wrap { max-width: 820px; margin: 0 auto; padding: 32px 20px 60px; }
+  header { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  h1 { font-family: "Playfair Display", Georgia, "Times New Roman", serif; font-size: 62px; font-weight: 800; margin: 0; letter-spacing: -0.5px; line-height: 1.05; color: var(--ink); text-align: center; }
+  h1 span { color: var(--accent-ink); }
+  .datenav { display: flex; align-items: center; gap: 8px; }
+  .datenav button { width: 40px; height: 40px; }
+  .datenav input { padding: 8px 10px; height: 40px; }
+  .today-btn { width: auto !important; padding: 0 14px; }
+  .subrow { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin: 6px 0 16px; font-size: 14px; color: var(--muted); }
+  .sync::before { content: "●"; margin-right: 6px; font-size: 10px; vertical-align: 2px; }
+  .sync.ok::before { color: var(--low); }
+  .sync.wait::before { color: var(--mid); }
+  .sync.bad::before { color: var(--high); }
+
+  button, input, select, textarea {
+    font: inherit; color: inherit;
+    border: 1px solid var(--line); border-radius: 8px; background: var(--card);
+  }
+  button { cursor: pointer; }
+  button:hover { border-color: var(--accent); }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 18px; margin-bottom: 16px; }
+  h2 { font-family: "Playfair Display", Georgia, "Times New Roman", serif; font-size: 21px; font-weight: 700; margin: 0 0 12px; letter-spacing: -0.2px; }
+
+  /* Haftalık şerit */
+  .week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+  .wd { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 8px 2px; background: var(--bg); }
+  .wd .n { font-size: 13px; color: var(--muted); }
+  .wd .d { font-size: 18px; font-weight: 600; }
+  .wd .c { font-size: 13px; color: var(--muted); white-space: nowrap; }
+  .wd.today .d { color: var(--accent-ink); }
+  .wd.active { border-color: var(--accent); background: var(--accent-soft); }
+  .wd.alldone .c { color: var(--low); font-weight: 600; }
+  .wd.missed .c { color: var(--high); font-weight: 600; }
+
+  .progress-row { display: flex; align-items: center; gap: 14px; }
+  .bar { flex: 1; height: 10px; background: var(--accent-soft); border-radius: 99px; overflow: hidden; }
+  .bar > div { height: 100%; width: 0; background: var(--accent); transition: width .3s; }
+  .progress-text { font-size: 14px; color: var(--muted); white-space: nowrap; }
+
+  form.add { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) auto; gap: 8px; }
+  form.add input[name=title] { grid-column: 1 / 5; }
+  form.add input, form.add select { padding: 10px; }
+  form.add button { background: var(--accent); color: #fff; border-color: var(--accent); padding: 0 22px; font-weight: 600; }
+
+  .toolbar { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+  .filters, .tools { display: flex; gap: 6px; flex-wrap: wrap; }
+  .filters button { padding: 7px 12px; font-size: 14px; }
+  .filters button.active { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+  .tools button { padding: 7px 12px; font-size: 14px; color: var(--muted); }
+
+  ul { list-style: none; margin: 0; padding: 0; }
+  li.task {
+    display: flex; align-items: flex-start; gap: 10px;
+    padding: 12px 12px 12px 6px; margin-bottom: 8px;
+    border-radius: 10px; border: 1px solid var(--red-line); border-left: 5px solid var(--high);
+    background: var(--red-bg); position: relative;
+  }
+  li.task.done { border-color: var(--green-line); border-left-color: var(--low); background: var(--green-bg); }
+  li.task.late { background: var(--late-bg); }
+  li.task.dragging { z-index: 5; box-shadow: 0 8px 24px rgba(0,0,0,.18); opacity: .95; transition: none; }
+  .handle { cursor: grab; touch-action: none; user-select: none; color: var(--muted); font-size: 18px; line-height: 1; padding: 3px 2px; letter-spacing: -3px; }
+  .handle:active { cursor: grabbing; }
+  li.task > input[type=checkbox] { width: 20px; height: 20px; accent-color: var(--accent); cursor: pointer; flex-shrink: 0; margin-top: 2px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; margin-top: 9px; }
+  .dot.high { background: var(--high); } .dot.mid { background: var(--mid); } .dot.low { background: var(--low); }
+  .t-body { flex: 1; }
+  .t-title { overflow-wrap: anywhere; cursor: pointer; }
+  .t-title:hover { text-decoration: underline; text-decoration-color: var(--accent-ink); }
+  .t-meta { font-size: 13px; color: var(--muted); margin-top: 2px; display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; }
+  li.done .t-title { text-decoration: line-through; color: var(--muted); }
+  .tag { display: inline-block; background: var(--accent-soft); color: var(--accent-ink); padding: 1px 8px; border-radius: 99px; }
+  .subs { margin-top: 8px; display: grid; gap: 4px; }
+  .sub { display: flex; align-items: center; gap: 8px; font-size: 14px; cursor: pointer; }
+  .sub input { width: 17px; height: 17px; accent-color: var(--low); margin: 0; }
+  .sub.done span { text-decoration: line-through; color: var(--muted); }
+  .status { font-size: 13px; font-weight: 600; padding: 2px 9px; border-radius: 99px; white-space: nowrap; color: #fff; margin-top: 1px; }
+  .status.open { background: var(--high); }
+  .status.ok { background: var(--low); }
+  .del { border: 0; background: none; color: var(--muted); font-size: 20px; line-height: 1; padding: 2px 8px; opacity: 0; white-space: nowrap; }
+  .del.armed { opacity: 1; font-size: 13px; font-weight: 600; color: #fff; background: var(--high); padding: 4px 8px; }
+  li.task:hover .del, .del:focus-visible { opacity: 1; }
+  .del:hover { color: var(--high); }
+  .del.armed:hover { color: #fff; }
+  .star { border: 0; background: none; font-size: 21px; line-height: 1; color: var(--muted); padding: 0 4px; }
+  .star:hover { color: #e9b44c; }
+  .star.on { color: #e9b44c; }
+
+  /* Günün 3 işi */
+  .top3 { border-color: var(--accent); background: linear-gradient(160deg, #2c0e17 0%, var(--card) 70%); }
+  .top3 h2 { color: var(--accent-ink); }
+  .t3 { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+  .t3:last-child { border-bottom: 0; padding-bottom: 0; }
+  .t3 .t3n { font-family: "Playfair Display", Georgia, serif; font-size: 30px; font-weight: 700; color: var(--accent-ink); width: 26px; text-align: center; line-height: 1; }
+  .t3 input { width: 24px; height: 24px; accent-color: var(--accent); flex-shrink: 0; cursor: pointer; }
+  .t3 .t3t { flex: 1; font-size: 19px; font-weight: 600; overflow-wrap: anywhere; cursor: pointer; }
+  .t3.done .t3t { text-decoration: line-through; color: var(--muted); }
+
+  /* Hedefler */
+  .goal { padding: 12px 0; border-bottom: 1px solid var(--line); }
+  .ghead { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+  .gt { flex: 1; font-weight: 600; font-size: 17px; overflow-wrap: anywhere; }
+  .gp { font-size: 13px; color: var(--muted); white-space: nowrap; }
+  .gdel { border: 0; background: none; color: var(--muted); padding: 2px 8px; font-size: 18px; line-height: 1; }
+  .gdel.armed { background: var(--high); color: #fff; font-size: 13px; font-weight: 600; padding: 4px 8px; }
+  .gbar { height: 10px; background: var(--accent-soft); border-radius: 99px; overflow: hidden; margin: 8px 0 6px; }
+  .gbar div { height: 100%; background: var(--accent); }
+  .gbar.ok div { background: var(--low); }
+  .gfoot { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--muted); }
+  .gfoot .gc { flex: 1; }
+  .gfoot .gc b { color: var(--ink); font-size: 16px; }
+  .gfoot button { width: 36px; height: 36px; padding: 0; }
+  .gadd { display: grid; grid-template-columns: minmax(0, 1fr) 80px 120px auto; gap: 8px; margin-top: 14px; }
+  .gadd input, .gadd select { padding: 10px; }
+  .gadd button { background: var(--accent); color: #fff; border-color: var(--accent); padding: 0 18px; font-weight: 600; }
+  .ggoal { color: var(--accent-ink); }
+
+  /* Kutlama */
+  .celebrate { position: fixed; inset: 0; z-index: 60; pointer-events: none; display: grid; place-items: center; opacity: 0; transition: opacity .3s; }
+  .celebrate.show { opacity: 1; }
+  .celebrate .glow { position: absolute; width: 460px; height: 460px; max-width: 120vw; max-height: 120vw; border-radius: 50%; background: radial-gradient(circle, rgba(196, 40, 74, .5) 0%, rgba(233, 180, 76, .18) 45%, transparent 70%); animation: cglow 2.6s ease-out forwards; }
+  .celebrate .msg { position: relative; font-family: "Playfair Display", Georgia, serif; font-size: clamp(26px, 7vw, 42px); font-weight: 800; color: #fff; text-align: center; background: rgba(26, 17, 20, .9); border: 1px solid #e9b44c; border-radius: 16px; padding: 16px 28px; box-shadow: 0 10px 40px rgba(140, 29, 51, .6); animation: cpop .5s ease-out; }
+  .celebrate .msg small { display: block; font-family: "Segoe UI", system-ui, sans-serif; font-size: 15px; font-weight: 500; color: var(--muted); margin-top: 4px; }
+  .spark { position: absolute; width: 8px; height: 8px; border-radius: 50%; animation: cfly 1.8s ease-out forwards; }
+  @keyframes cfly { from { transform: translate(0, 0) scale(1); opacity: 1; } to { transform: translate(var(--x), var(--y)) scale(.3); opacity: 0; } }
+  @keyframes cpop { from { transform: scale(.85); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  @keyframes cglow { 0% { transform: scale(.4); opacity: 0; } 30% { opacity: 1; } 100% { transform: scale(1.2); opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { .spark, .celebrate .glow { display: none; } .celebrate .msg { animation: none; } }
+
+  /* Kategori grafiği */
+  .cbars { display: grid; gap: 10px; }
+  .cbar { display: grid; grid-template-columns: 96px minmax(0, 1fr) 52px; align-items: center; gap: 10px; font-size: 14px; }
+  .cbar .cl { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .cbar .ct { height: 14px; background: var(--bg); border-radius: 99px; overflow: hidden; }
+  .cbar .ct div { height: 100%; border-radius: 99px; min-width: 4px; }
+  .cbar .cv { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--muted); }
+  .cbar .cv b { color: var(--ink); }
+  @media (hover: none) { .del { opacity: 1; } }
+  .empty { color: var(--muted); text-align: center; padding: 24px 0; font-size: 14px; }
+
+  textarea { width: 100%; min-height: 90px; padding: 10px; resize: vertical; }
+  .saved { font-size: 13px; color: var(--muted); height: 16px; margin-top: 4px; }
+
+  /* İstatistik */
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
+  .stat { background: var(--bg); border-radius: 10px; padding: 12px; }
+  .stat .num { font-size: 24px; font-weight: 600; }
+  .stat .lbl { font-size: 13px; color: var(--muted); }
+
+  /* Arama */
+  #search { width: 100%; padding: 10px 12px; }
+  #results { margin-top: 10px; }
+  #results button { display: flex; width: 100%; text-align: left; gap: 10px; align-items: center; padding: 10px; margin-bottom: 6px; background: var(--bg); }
+  #results .rd { font-size: 13px; color: var(--muted); white-space: nowrap; }
+  #results .rt { flex: 1; overflow-wrap: anywhere; }
+  #results .rs { font-size: 13px; font-weight: 600; white-space: nowrap; }
+  #results .rs.ok { color: var(--low); } #results .rs.open { color: var(--high); }
+  .hint { font-size: 13px; color: var(--muted); }
+
+  /* Düzenleme penceresi */
+  dialog { border: 1px solid var(--line); border-radius: 14px; background: var(--card); color: var(--ink); padding: 20px; width: min(500px, calc(100vw - 24px)); max-height: calc(100vh - 40px); overflow: auto; }
+  dialog::backdrop { background: rgba(0,0,0,.45); }
+  dialog h2 { margin-bottom: 14px; }
+  .field { display: grid; gap: 4px; margin-bottom: 12px; font-size: 14px; color: var(--muted); }
+  .field input, .field select { padding: 10px; color: var(--ink); font-size: 16px; }
+  .grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .recinfo { background: var(--accent-soft); border-radius: 10px; padding: 10px 12px; font-size: 14px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .recinfo button { padding: 6px 10px; font-size: 14px; }
+  .esubs { display: grid; gap: 6px; margin-bottom: 8px; }
+  .esub { display: flex; gap: 6px; }
+  .esub input { flex: 1; padding: 8px 10px; font-size: 16px; }
+  .esub button { padding: 0 12px; }
+  .addsub { display: flex; gap: 6px; margin-bottom: 14px; }
+  .addsub input { flex: 1; padding: 8px 10px; font-size: 16px; }
+  .addsub button { padding: 0 14px; }
+  .dbtns { display: flex; gap: 8px; flex-wrap: wrap; justify-content: space-between; margin-top: 6px; }
+  .dbtns div { display: flex; gap: 8px; flex-wrap: wrap; }
+  .dbtns button { padding: 10px 14px; }
+  .primary { background: var(--accent); color: #fff; border-color: var(--accent); font-weight: 600; }
+  .danger { color: var(--high); }
+
+  header { flex-direction: column; align-items: stretch; gap: 18px; }
+  .hrow { position: relative; display: flex; justify-content: center; padding: 8px 52px 0; }
+  #openset { font-size: 18px; width: 40px; height: 40px; position: absolute; right: 0; top: 0; }
+  .datenav { justify-content: center; }
+  #catfilter { padding: 7px 10px; font-size: 14px; }
+
+  /* Gecikenler */
+  .overdue { border-color: var(--red-line); }
+  .overdue h2 { color: var(--high); }
+  .od { display: flex; align-items: center; gap: 8px 10px; padding: 10px 12px; border-radius: 10px; background: var(--late-bg); border: 1px solid var(--red-line); margin-bottom: 6px; flex-wrap: wrap; }
+  .od .odd { font-size: 13px; color: var(--high); font-weight: 600; white-space: nowrap; }
+  .od .odt { flex: 1 1 160px; overflow-wrap: anywhere; cursor: pointer; }
+  .od .odt:hover { text-decoration: underline; }
+  .od button { padding: 6px 10px; font-size: 14px; }
+  .od .bring { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .odall { margin-top: 6px; padding: 8px 12px; font-size: 14px; }
+
+  /* Saat çizelgesi */
+  .tl { border-top: 1px solid var(--line); }
+  .hr { display: flex; gap: 10px; border-bottom: 1px solid var(--line); min-height: 38px; position: relative; }
+  .hr .hl { width: 48px; flex-shrink: 0; font-size: 13px; color: var(--muted); padding-top: 9px; font-variant-numeric: tabular-nums; }
+  .hr .hc { flex: 1; display: flex; flex-wrap: wrap; gap: 6px; padding: 6px 0; }
+  .chip { font-size: 14px; padding: 4px 10px; border-radius: 8px; border: 1px solid var(--red-line); border-left: 4px solid var(--high); background: var(--red-bg); text-align: left; overflow-wrap: anywhere; }
+  .chip.done { background: var(--green-bg); border-color: var(--green-line); border-left-color: var(--low); color: var(--muted); text-decoration: line-through; }
+  .chip b { font-weight: 600; margin-right: 6px; font-variant-numeric: tabular-nums; }
+  .now { position: absolute; left: 48px; right: 0; height: 2px; background: var(--accent); pointer-events: none; }
+  .now::before { content: ""; position: absolute; left: -5px; top: -4px; width: 10px; height: 10px; border-radius: 50%; background: var(--accent); }
+
+  /* Alışkanlıklar */
+  .habit { display: flex; align-items: center; gap: 10px 14px; flex-wrap: wrap; padding: 12px 0; border-bottom: 1px solid var(--line); }
+  .habit:last-child { border-bottom: 0; padding-bottom: 0; }
+  .habit .hn { width: 80px; font-weight: 600; }
+  .glasses { display: flex; gap: 5px; flex-wrap: wrap; }
+  .glass { width: 28px; height: 36px; padding: 0; border-radius: 3px 3px 9px 9px; background: var(--bg); }
+  .glass.full { background: #4f8fc0; border-color: #4f8fc0; }
+  .hv { font-size: 14px; color: var(--muted); white-space: nowrap; }
+  .moods { display: flex; gap: 6px; }
+  .mood { width: 44px; height: 44px; font-size: 22px; padding: 0; background: var(--bg); }
+  .mood.sel { border-color: var(--accent); background: var(--accent-soft); box-shadow: inset 0 0 0 2px var(--accent); }
+  .sleep { display: flex; align-items: center; gap: 6px; }
+  .sleep input { width: 80px; padding: 8px 10px; text-align: center; }
+  .sleep button { width: 40px; height: 40px; }
+  .wd .m { font-size: 13px; line-height: 1; height: 14px; }
+
+  /* Ayarlar */
+  .crow { display: flex; gap: 6px; margin-bottom: 6px; align-items: center; }
+  .crow input[type=text] { flex: 1; padding: 8px 10px; font-size: 16px; }
+  .crow input[type=color] { width: 44px; height: 40px; padding: 2px; }
+  .crow button { padding: 0 12px; height: 40px; }
+
+  /* Sekmeler */
+  .off { display: none !important; }
+  .wrap { padding-top: calc(32px + env(safe-area-inset-top)); padding-bottom: calc(100px + env(safe-area-inset-bottom)); padding-left: max(20px, env(safe-area-inset-left)); padding-right: max(20px, env(safe-area-inset-right)); }
+  .acct { border-top: 1px solid var(--line); margin-top: 18px; padding-top: 16px; }
+  .acct code { background: var(--bg); padding: 1px 6px; border-radius: 6px; }
+  #sync { cursor: pointer; }
+  .tabbar {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px;
+    max-width: 820px; margin: 0 auto;
+    padding: 8px 12px calc(8px + env(safe-area-inset-bottom));
+    background: var(--card); border-top: 1px solid var(--line);
+    box-shadow: 0 -6px 20px rgba(0,0,0,.06);
+  }
+  @media (min-width: 821px) { .tabbar { border: 1px solid var(--line); border-bottom: 0; border-radius: 14px 14px 0 0; } }
+  .tabbar button { border: 0; background: none; padding: 10px 4px; font-size: 15px; font-weight: 600; color: var(--muted); border-radius: 10px; display: flex; align-items: center; justify-content: center; gap: 6px; }
+  .tabbar button.on { background: var(--accent-soft); color: var(--accent-ink); }
+  .badge { background: var(--high); color: #fff; font-size: 12px; min-width: 20px; height: 20px; border-radius: 99px; padding: 0 6px; display: inline-flex; align-items: center; justify-content: center; }
+
+  /* Aylık takvim */
+  .calhead { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+  .calhead h2 { margin: 0; text-transform: none; }
+  .calhead button { width: 40px; height: 40px; }
+  .cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; }
+  .cal .dh { text-align: center; font-size: 13px; color: var(--muted); padding-bottom: 2px; }
+  .cd { aspect-ratio: 1 / 1; min-height: 44px; border-radius: 8px; padding: 4px 5px; display: flex; flex-direction: column; justify-content: space-between; align-items: stretch; text-align: left; background: var(--bg); border: 1px solid transparent; position: relative; }
+  .cd .cn { font-size: 14px; font-weight: 600; line-height: 1; }
+  .cd .cr { font-size: 12px; color: var(--muted); line-height: 1; white-space: nowrap; }
+  .cd .cm { position: absolute; top: 3px; right: 4px; font-size: 13px; line-height: 1; }
+  .cd.today { box-shadow: inset 0 0 0 2px var(--accent-ink); }
+  .cd.sel { border-color: var(--ink); }
+  .c-full { background: #22442c !important; }
+  .c-part { background: #4a3818 !important; }
+  .c-none { background: #5c1a24 !important; }
+  .c-plan { background: var(--bg) !important; border: 1px dashed var(--muted) !important; }
+  .cd.blank { visibility: hidden; }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 12px; font-size: 13px; color: var(--muted); }
+  .legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+  @media (max-width: 600px) { .cd { padding: 3px; } .cd .cr { font-size: 11px; } .cd .cm { font-size: 11px; top: 2px; right: 2px; } .cal { gap: 3px; } }
+
+  .toast {
+    position: fixed; left: 50%; bottom: 90px; transform: translate(-50%, 20px);
+    background: var(--ink); color: var(--bg); padding: 10px 18px; border-radius: 10px;
+    font-size: 14px; opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; z-index: 50;
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+  @media (prefers-reduced-motion: reduce) { .toast, .bar > div { transition: none; } }
+
+  @media (max-width: 680px) {
+    form.add { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    form.add input[name=title] { grid-column: 1 / -1; }
+    form.add button { grid-column: 1 / -1; padding: 12px; order: 9; }
+  }
+  @media (max-width: 600px) {
+    .wrap { padding: calc(18px + env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) calc(100px + env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); }
+    h1 { font-size: clamp(32px, 10.5vw, 46px); letter-spacing: -1px; white-space: nowrap; }
+    .hrow { padding: 6px 44px 0; }
+    header { flex-direction: column; align-items: stretch; }
+    .datenav { justify-content: space-between; }
+    .datenav input { flex: 1; }
+    .card { padding: 14px; }
+    .week { gap: 4px; }
+    .wd { padding: 6px 0; }
+    .wd .d { font-size: 16px; }
+    form.add input, form.add select { padding: 11px 10px; }
+    .toolbar { flex-direction: column; align-items: stretch; }
+    .filters button { flex: 1; padding: 10px 6px; }
+    .tools button { flex: 1; padding: 10px 6px; }
+    li.task > input[type=checkbox] { width: 24px; height: 24px; margin-top: 0; }
+    .stats { gap: 6px; }
+    .stat { padding: 10px 8px; }
+    .stat .num { font-size: 20px; }
+    .grid2 { grid-template-columns: 1fr; gap: 0; }
+    .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .habit .hn { width: 100%; }
+    .glass { width: 26px; }
+    .mood { width: 42px; height: 42px; }
+    #catfilter { flex: 1 1 100%; padding: 10px; }
+    .gadd { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .gadd input[name=gtitle] { grid-column: 1 / -1; }
+    .gadd button { grid-column: 1 / -1; padding: 12px; }
+    h2 { font-size: 20px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="hrow">
+      <h1>Günlük <span>İşler</span></h1>
+      <button id="openset" title="Ayarlar" aria-label="Ayarlar">⚙</button>
+    </div>
+    <div class="datenav">
+      <button id="prev" title="Önceki gün" aria-label="Önceki gün">‹</button>
+      <input type="date" id="date" aria-label="Tarih">
+      <button id="next" title="Sonraki gün" aria-label="Sonraki gün">›</button>
+      <button id="today" class="today-btn">Bugün</button>
+    </div>
+  </header>
+  <div class="subrow">
+    <span id="datelabel"></span>
+    <span id="sync" class="sync wait">Bağlanıyor…</span>
+  </div>
+
+  <div class="card">
+    <div class="week" id="week"></div>
+  </div>
+
+  <div class="card overdue" id="odcard" data-tab="tasks" hidden>
+    <h2 id="odtitle">Gecikenler</h2>
+    <div id="odlist"></div>
+    <button class="odall" id="odall">Hepsini bugüne al</button>
+  </div>
+
+  <div class="card top3" data-tab="tasks">
+    <h2>Günün 3 işi</h2>
+    <div id="top3"></div>
+  </div>
+
+  <div class="card" data-tab="tasks">
+    <div class="progress-row">
+      <div class="bar"><div id="barfill"></div></div>
+      <div class="progress-text" id="progress"></div>
+    </div>
+  </div>
+
+  <div class="card" data-tab="tasks">
+    <form class="add" id="addform" autocomplete="off">
+      <input name="title" placeholder="Yeni iş ekle… (ör. Market alışverişi)" aria-label="Yeni iş" required>
+      <button type="submit">Ekle</button>
+      <input name="time" type="time" title="Saat (isteğe bağlı)" aria-label="Saat">
+      <select name="cat" aria-label="Kategori" id="addcat"></select>
+      <select name="prio" aria-label="Öncelik">
+        <option value="high">Yüksek öncelik</option>
+        <option value="mid" selected>Orta öncelik</option>
+        <option value="low">Düşük öncelik</option>
+      </select>
+      <select name="rec" aria-label="Tekrar">
+        <option value="">Tekrar yok</option>
+        <option value="daily">Her gün</option>
+        <option value="weekdays">Hafta içi</option>
+        <option value="weekly" id="weeklyOpt">Her hafta</option>
+      </select>
+    </form>
+  </div>
+
+  <div class="card" data-tab="tasks">
+    <div class="toolbar">
+      <div class="filters" id="filters">
+        <button data-f="all" class="active">Tümü</button>
+        <button data-f="open">Bekleyen</button>
+        <button data-f="done">Tamamlanan</button>
+      </div>
+      <div class="tools">
+        <button id="sortprio" title="İşleri önceliğe ve saate göre diz">⇅ Önceliğe göre diz</button>
+        <select id="catfilter" aria-label="Kategoriye göre süz"></select>
+      </div>
+    </div>
+    <ul id="list"></ul>
+    <div class="hint">İpucu: Sırayı değiştirmek için soldaki ⋮⋮ tutamağından sürükle. Düzenlemek, alt madde eklemek ya da başka güne taşımak için işin adına dokun.</div>
+  </div>
+
+  <div class="card" data-tab="tasks">
+    <h2>Saat çizelgesi</h2>
+    <div class="tl" id="timeline"></div>
+  </div>
+
+  <div class="card" data-tab="habits">
+    <h2>Alışkanlıklar</h2>
+    <div class="habit"><span class="hn">Su</span><div class="glasses" id="glasses"></div><span class="hv" id="waterv"></span></div>
+    <div class="habit"><span class="hn">Ruh hali</span><div class="moods" id="moods"></div><span class="hv" id="moodv"></span></div>
+    <div class="habit"><span class="hn">Uyku</span>
+      <div class="sleep">
+        <button type="button" id="sleepm" aria-label="Yarım saat azalt">−</button>
+        <input id="sleep" type="number" min="0" max="24" step="0.5" inputmode="decimal" aria-label="Uyku saati" placeholder="–">
+        <button type="button" id="sleepp" aria-label="Yarım saat artır">+</button>
+        <span class="hv">saat</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" data-tab="habits">
+    <h2>Günün notları</h2>
+    <textarea id="notes" placeholder="Bugün aklında olanlar, hatırlatmalar…" aria-label="Günün notları"></textarea>
+    <div class="saved" id="saved"></div>
+  </div>
+
+  <div class="card" data-tab="summary">
+    <h2>Hedefler</h2>
+    <div id="goals"></div>
+    <form class="gadd" id="gaddform" autocomplete="off">
+      <input name="gtitle" placeholder="Yeni hedef… (ör. Kitap bitir)" aria-label="Hedef adı" required>
+      <input name="gtarget" type="number" min="1" max="999" value="4" inputmode="numeric" aria-label="Hedef sayısı" required>
+      <select name="gperiod" aria-label="Süre">
+        <option value="week">Her hafta</option>
+        <option value="month" selected>Her ay</option>
+      </select>
+      <button type="submit">Ekle</button>
+    </form>
+  </div>
+
+  <div class="card" data-tab="summary">
+    <div class="calhead">
+      <button type="button" id="calprev" aria-label="Önceki ay">‹</button>
+      <h2 id="caltitle"></h2>
+      <button type="button" id="calnext" aria-label="Sonraki ay">›</button>
+    </div>
+    <div class="cal" id="cal"></div>
+    <div class="legend">
+      <span><i class="c-full"></i>Hepsi yapıldı</span>
+      <span><i class="c-part"></i>Yarısından fazlası</span>
+      <span><i class="c-none"></i>Yarısından azı</span>
+      <span><i class="c-plan"></i>Planlı</span>
+    </div>
+  </div>
+
+  <div class="card" data-tab="summary">
+    <h2 id="cattitle">Kategoriler</h2>
+    <div class="hint" style="margin:-6px 0 12px">Tamamlanan işler / o kategorideki tüm işler</div>
+    <div class="cbars" id="cbars"></div>
+  </div>
+
+  <div class="card" data-tab="summary">
+    <h2>Özet</h2>
+    <div class="stats">
+      <div class="stat"><div class="num" id="stWeek">–</div><div class="lbl">Bu hafta tamamlanan</div></div>
+      <div class="stat"><div class="num" id="stMonth">–</div><div class="lbl">Bu ay tamamlanan</div></div>
+      <div class="stat"><div class="num" id="stStreak">–</div><div class="lbl">Üst üste tam gün</div></div>
+      <div class="stat"><div class="num" id="stWater">–</div><div class="lbl">Su hedefi tutulan gün (hafta)</div></div>
+      <div class="stat"><div class="num" id="stSleep">–</div><div class="lbl">Ortalama uyku (hafta)</div></div>
+    </div>
+  </div>
+
+  <div class="card" data-tab="summary">
+    <h2>Ara</h2>
+    <input id="search" type="search" placeholder="Tüm günlerdeki işlerde ara…" aria-label="İşlerde ara">
+    <div id="results"></div>
+  </div>
+</div>
+
+<nav class="tabbar" id="tabbar" aria-label="Bölümler">
+  <button type="button" data-t="tasks">İşler<span class="badge" id="tabbadge" hidden></span></button>
+  <button type="button" data-t="habits">Alışkanlıklar</button>
+  <button type="button" data-t="summary">Özet</button>
+</nav>
+
+<dialog id="edit">
+  <form method="dialog" id="editform" autocomplete="off">
+    <h2>İşi düzenle</h2>
+    <div class="recinfo" id="recinfo" hidden>
+      <span id="rectext"></span>
+      <button type="button" id="stoprec" class="danger">Tekrarı durdur</button>
+    </div>
+    <label class="field">İş<input name="title" required></label>
+    <div class="grid2">
+      <label class="field">Saat<input name="time" type="time"></label>
+      <label class="field">Tarih (başka güne taşı)<input name="date" type="date" required></label>
+      <label class="field">Kategori
+        <select name="cat" id="ecat"></select>
+      </label>
+      <label class="field">Öncelik
+        <select name="prio"><option value="high">Yüksek</option><option value="mid">Orta</option><option value="low">Düşük</option></select>
+      </label>
+    </div>
+    <label class="field">Hedefe bağla<select name="goal" id="egoal"></select></label>
+    <div class="field" style="margin-bottom:6px">Alt maddeler</div>
+    <div class="esubs" id="esubs"></div>
+    <div class="addsub">
+      <input id="newsub" placeholder="Alt madde ekle… (ör. süt)" aria-label="Yeni alt madde">
+      <button type="button" id="addsub">Ekle</button>
+    </div>
+    <div class="dbtns">
+      <div>
+        <button type="button" id="edel" class="danger">Sil</button>
+        <button type="button" id="tomorrow">Yarına ertele</button>
+      </div>
+      <div>
+        <button type="button" id="ecancel">Vazgeç</button>
+        <button type="submit" class="primary">Kaydet</button>
+      </div>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="setdlg">
+  <form method="dialog" id="setform" autocomplete="off">
+    <h2>Ayarlar</h2>
+    <div class="field" style="margin-bottom:6px">Kategoriler (adı ve rengi değiştirilebilir)</div>
+    <div id="catrows"></div>
+    <div class="crow">
+      <input type="text" id="newcat" placeholder="Yeni kategori… (ör. Okul)" aria-label="Yeni kategori">
+      <input type="color" id="newcatcolor" value="#7a8fb0" aria-label="Yeni kategorinin rengi">
+      <button type="button" id="addcatbtn">Ekle</button>
+    </div>
+    <label class="field" style="margin-top:14px">Günlük su hedefi (bardak)<input type="number" id="watergoal" min="1" max="20" step="1" inputmode="numeric"></label>
+    <div class="dbtns">
+      <div></div>
+      <div>
+        <button type="button" id="setcancel">Vazgeç</button>
+        <button type="submit" class="primary">Kaydet</button>
+      </div>
+    </div>
+  </form>
+
+  <div class="acct">
+    <h2>Hesap ve eşitleme</h2>
+    <div id="acct-noconfig" class="hint">Eşitleme henüz ayarlanmadı: <code>config.js</code> dosyasına Supabase bilgileri girilmeli. O zamana kadar veriler sadece bu cihazda tutulur.</div>
+    <div id="acct-out" hidden>
+      <div class="hint" style="margin-bottom:10px">Telefonla bilgisayarın aynı listeyi göstermesi için iki cihazda da aynı hesapla giriş yap.</div>
+      <label class="field">E-posta<input type="email" id="authemail" autocomplete="username" inputmode="email"></label>
+      <label class="field">Şifre (en az 6 karakter)<input type="password" id="authpass" autocomplete="current-password"></label>
+      <div class="dbtns" style="justify-content:flex-start">
+        <button type="button" id="signin" class="primary">Giriş yap</button>
+        <button type="button" id="signup">Hesap oluştur</button>
+      </div>
+    </div>
+    <div id="acct-in" hidden>
+      <div class="hint" style="margin-bottom:10px">Giriş yapıldı: <b id="acctemail"></b></div>
+      <div class="dbtns" style="justify-content:flex-start">
+        <button type="button" id="syncnow">Şimdi eşitle</button>
+        <button type="button" id="signout" class="danger">Çıkış yap</button>
+      </div>
+    </div>
+    <div id="acctmsg" class="hint" style="margin-top:8px" role="status"></div>
+
+    <h2 style="margin-top:20px">Yedek</h2>
+    <div class="hint" style="margin-bottom:8px">Verilerini metin olarak kopyalayıp bir notta saklayabilir ya da başka bir yerden (ör. Claude'daki sayfadan) aldığın yedeği buraya yapıştırıp yükleyebilirsin.</div>
+    <textarea id="backuptext" placeholder="Yedek metnini buraya yapıştır…" aria-label="Yedek metni" style="min-height:70px"></textarea>
+    <div class="dbtns" style="justify-content:flex-start">
+      <button type="button" id="copybackup">Yedeği kopyala</button>
+      <button type="button" id="loadbackup">Yedekten yükle</button>
+    </div>
+  </div>
+</dialog>
+
+<div class="celebrate" id="celebrate" aria-live="polite"></div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+  const KEY = "gunluk-isler-v2";
+  const OLD_KEY = "gunluk-isler-v1";
+  const $ = (id) => document.getElementById(id);
+  const pad = (n) => String(n).padStart(2, "0");
+  const toKey = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  const fromKey = (k) => { const [y, m, d] = k.split("-").map(Number); return new Date(y, m - 1, d); };
+  const addDays = (k, n) => { const d = fromKey(k); d.setDate(d.getDate() + n); return toKey(d); };
+  const todayKey = () => toKey(new Date());
+  const isDayKey = (k) => /^\d{4}-\d{2}-\d{2}$/.test(k);
+  const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  const prioRank = { high: 0, mid: 1, low: 2 };
+  const prioName = { high: "Yüksek", mid: "Orta", low: "Düşük" };
+  const dayNames = ["Pazar", "Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi"];
+  const shortNames = ["Paz", "Pzt", "Sal", "Çar", "Per", "Cum", "Cmt"];
+  const REC_ID = "recurring";
+  const SET_ID = "settings";
+  const GOAL_ID = "goals";
+  const normGoals = (x) => ({
+    items: Array.isArray(x && x.items)
+      ? x.items.filter(g => g && typeof g.id === "string" && typeof g.title === "string").map(g => ({
+          id: g.id,
+          title: g.title,
+          target: Math.max(1, Math.min(999, Math.round(Number(g.target)) || 1)),
+          period: g.period === "week" ? "week" : "month",
+          adj: g.adj && typeof g.adj === "object" ? { ...g.adj } : {}
+        }))
+      : []
+  });
+  const DEFAULT_CATS = [["Kişisel", "#b5835a"], ["Ev", "#8a6fb0"], ["Alışveriş", "#d29a3a"], ["Sağlık", "#c0533f"], ["Spor", "#5f8f65"], ["Aile", "#c06f9a"], ["İş", "#4f7fb0"]]
+    .map(([name, color]) => ({ name, color }));
+  const MOODS = ["😞", "🙁", "😐", "🙂", "😄"];
+  const MOOD_NAMES = ["Kötü", "Pek iyi değil", "İdare eder", "İyi", "Harika"];
+
+  const normSettings = (x) => {
+    const cats = Array.isArray(x && x.cats)
+      ? x.cats.filter(c => c && typeof c.name === "string" && c.name.trim())
+          .map(c => ({ name: c.name.trim(), color: /^#[0-9a-f]{6}$/i.test(c.color) ? c.color : "#b5835a" }))
+      : [];
+    const w = Math.round(Number(x && x.water));
+    return { cats: cats.length ? cats : DEFAULT_CATS.map(c => ({ ...c })), water: w >= 1 && w <= 20 ? w : 8 };
+  };
+
+  // ---------- Veri ----------
+  let store = null;
+  try { store = window.localStorage; store.getItem(KEY); } catch (e) { store = null; }
+  let days = {};
+  let rec = { items: [] };
+  let settings = normSettings(null);
+  let goals = { items: [] };
+  try {
+    const saved = JSON.parse((store && store.getItem(KEY)) || "null");
+    if (saved) { days = saved.days || {}; rec = saved.rec || { items: [] }; settings = normSettings(saved.settings); goals = normGoals(saved.goals); }
+    else { days = JSON.parse((store && store.getItem(OLD_KEY)) || "{}") || {}; }
+  } catch (e) { days = {}; }
+  const cacheLocal = () => { try { store && store.setItem(KEY, JSON.stringify({ days, rec, settings, goals })); } catch (e) {} };
+
+  const normDay = (x) => {
+    const h = (x && x.h) || {};
+    return {
+      tasks: Array.isArray(x && x.tasks) ? x.tasks.map(t => ({ ...t, subs: Array.isArray(t.subs) ? t.subs.map(s => ({ ...s })) : [] })) : [],
+      notes: x && typeof x.notes === "string" ? x.notes : "",
+      skip: Array.isArray(x && x.skip) ? [...x.skip] : [],
+      h: {
+        water: Math.max(0, Math.round(Number(h.water) || 0)),
+        mood: [1, 2, 3, 4, 5].includes(h.mood) ? h.mood : 0,
+        sleep: typeof h.sleep === "number" && h.sleep >= 0 && h.sleep <= 24 ? h.sleep : null
+      }
+    };
+  };
+  const catColor = (name) => (settings.cats.find(c => c.name === name) || {}).color || "#8a867f";
+  for (const k of Object.keys(days)) days[k] = normDay(days[k]);
+  rec = { items: Array.isArray(rec.items) ? rec.items.map(r => ({ ...r })) : [] };
+
+  let current = todayKey();
+  let filter = "all";
+  let catF = "";
+  let calY = fromKey(current).getFullYear(), calM = fromKey(current).getMonth();
+  let db = null, uid = null, loadTimer = null, synced = false;
+  const writing = {}, again = {};
+
+  const day = (k = current) => (days[k] ||= normDay(null));
+
+  const recText = (r) => r.rule === "daily" ? "Her gün" : r.rule === "weekdays" ? "Hafta içi her gün" : "Her " + dayNames[r.dow];
+  function recMatches(r, k) {
+    if (k < r.start || (r.end && k >= r.end)) return false;
+    const w = fromKey(k).getDay();
+    if (r.rule === "daily") return true;
+    if (r.rule === "weekdays") return w >= 1 && w <= 5;
+    return w === r.dow;
+  }
+
+  // O günün işleri: kayıtlı işler + henüz kaydedilmemiş tekrarlayan işler
+  function tasksFor(k) {
+    const d = days[k] || { tasks: [], skip: [] };
+    const have = new Set(d.tasks.map(t => t.recId).filter(Boolean));
+    const skip = new Set(d.skip || []);
+    const virt = rec.items
+      .filter(r => recMatches(r, k) && !have.has(r.id) && !skip.has(r.id))
+      .map(r => ({ id: "v-" + r.id, recId: r.id, title: r.title, time: r.time, cat: r.cat, prio: r.prio, done: false, ord: r.ord || 0, subs: [], virtual: true }));
+    return [...d.tasks, ...virt];
+  }
+  const sorted = (arr) => [...arr].sort((a, b) => (a.done ? 1 : 0) - (b.done ? 1 : 0) || (a.ord || 0) - (b.ord || 0));
+  const getTask = (k, id) => tasksFor(k).find(t => t.id === id);
+
+  // Tekrarlayan bir işe dokunulunca o güne gerçek kayıt olarak yaz
+  function real(k, t) {
+    if (!t || !t.virtual) return t;
+    const n = { id: newId(), recId: t.recId, title: t.title, time: t.time || "", cat: t.cat, prio: t.prio, done: false, ord: t.ord || 0, subs: [] };
+    day(k).tasks.push(n);
+    return n;
+  }
+
+  // ---------- Eşitleme (Supabase) ----------
+  let syncState = "local";
+  function setSync(state) {
+    const map = {
+      wait: ["wait", "Eşitleniyor…"],
+      ok: ["ok", "Tüm cihazlarda eşitlendi"],
+      pending: ["wait", "Değişiklikler gönderiliyor…"],
+      offline: ["wait", "Çevrimdışı · sonra gönderilecek"],
+      local: ["bad", "Sadece bu cihazda kayıtlı"],
+      signedout: ["bad", "Giriş yapılmadı · dokun"],
+      noconfig: ["bad", "Eşitleme ayarlanmadı"],
+      error: ["bad", "Eşitleme hatası · değişiklikler bu cihazda"]
+    };
+    syncState = state;
+    const [cls, text] = map[state];
+    $("sync").className = "sync " + cls;
+    $("sync").textContent = text;
+  }
+
+  const CFG = window.GI_CONFIG || {};
+  const DIRTY_KEY = "gunluk-isler-dirty";
+  let sb = null, user = null, channel = null, syncedFor = null;
+  let dirty = new Set();
+  try { dirty = new Set(JSON.parse((store && store.getItem(DIRTY_KEY)) || "[]")); } catch (e) {}
+  const saveDirty = () => { try { store && store.setItem(DIRTY_KEY, JSON.stringify([...dirty])); } catch (e) {} };
+
+  const bodyFor = (k) => k === REC_ID
+    ? { items: rec.items, updatedAt: Date.now() }
+    : k === SET_ID
+      ? { cats: settings.cats, water: settings.water, updatedAt: Date.now() }
+    : k === GOAL_ID
+      ? { items: goals.items, updatedAt: Date.now() }
+      : { tasks: day(k).tasks, notes: day(k).notes, skip: day(k).skip, h: day(k).h, updatedAt: Date.now() };
+
+  const canSync = () => !!(sb && user && navigator.onLine);
+
+  // Bir kaydı buluta yaz. Gönderilemezse "bekleyenler" listesinde kalır, sonra yeniden denenir.
+  async function push(k) {
+    dirty.add(k); saveDirty();
+    if (!canSync()) { if (sb && user) setSync("offline"); return; }
+    if (writing[k]) { again[k] = true; return; }
+    writing[k] = true;
+    setSync("pending");
+    try {
+      const { error } = await sb.from("kv").upsert({ user_id: user.id, key: k, data: bodyFor(k), updated_at: new Date().toISOString() });
+      if (error) throw error;
+      if (!again[k]) { dirty.delete(k); saveDirty(); }
+      if (!dirty.size) setSync("ok");
+    } catch (e) {
+      setSync(navigator.onLine ? "error" : "offline");
+    } finally {
+      writing[k] = false;
+      if (again[k]) { again[k] = false; push(k); }
+    }
+  }
+  function save(...keys) { cacheLocal(); for (const k of keys) push(k); }
+  function flush() { for (const k of [...dirty]) push(k); }
+
+  function applyRemote(k, data) {
+    if (k === REC_ID) rec = { items: Array.isArray(data && data.items) ? data.items.map(r => ({ ...r })) : [] };
+    else if (k === SET_ID) { settings = normSettings(data); fillCats(); }
+    else if (k === GOAL_ID) goals = normGoals(data);
+    else if (isDayKey(k)) days[k] = normDay(data);
+  }
+
+  // Buluttaki tüm kayıtları çek; bu cihazda bekleyen değişiklikler önceliklidir.
+  async function pullAll() {
+    if (!canSync()) return;
+    setSync("wait");
+    const { data, error } = await sb.from("kv").select("key,data");
+    if (error) { setSync("error"); return; }
+    const remote = new Set();
+    for (const row of data || []) {
+      remote.add(row.key);
+      if (dirty.has(row.key) || writing[row.key]) continue;
+      applyRemote(row.key, row.data);
+    }
+    // İlk girişte bu cihazda olup bulutta olmayanları gönder
+    if (syncedFor !== user.id) {
+      syncedFor = user.id;
+      for (const [k, v] of Object.entries(days)) {
+        const hasHabit = v.h && (v.h.water || v.h.mood || v.h.sleep != null);
+        if (!remote.has(k) && (v.tasks.length || v.notes || v.skip.length || hasHabit)) dirty.add(k);
+      }
+      if (!remote.has(REC_ID) && rec.items.length) dirty.add(REC_ID);
+      if (!remote.has(SET_ID) && JSON.stringify(settings) !== JSON.stringify(normSettings(null))) dirty.add(SET_ID);
+      if (!remote.has(GOAL_ID) && goals.items.length) dirty.add(GOAL_ID);
+      saveDirty();
+    }
+    cacheLocal();
+    render();
+    if (dirty.size) flush(); else setSync("ok");
+  }
+
+  function subscribeRealtime() {
+    if (channel) sb.removeChannel(channel);
+    channel = sb.channel("kv-" + user.id)
+      .on("postgres_changes", { event: "*", schema: "public", table: "kv", filter: "user_id=eq." + user.id }, (p) => {
+        const row = p.new;
+        if (!row || !row.key || dirty.has(row.key) || writing[row.key]) return;
+        applyRemote(row.key, row.data);
+        cacheLocal();
+        render();
+      })
+      .subscribe();
+  }
+
+  function startSync() {
+    subscribeRealtime();
+    pullAll();
+  }
+  function stopSync() {
+    if (channel && sb) sb.removeChannel(channel);
+    channel = null;
+  }
+
+  function loadLib() {
+    return new Promise((resolve, reject) => {
+      if (window.supabase) return resolve();
+      const s = document.createElement("script");
+      s.src = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js";
+      s.onload = resolve;
+      s.onerror = reject;
+      document.head.append(s);
+    });
+  }
+
+  async function connect() {
+    if (!CFG.supabaseUrl || !CFG.supabaseAnonKey) { setSync("noconfig"); renderAccount(); return; }
+    try { await loadLib(); } catch (e) { setSync(navigator.onLine ? "error" : "offline"); renderAccount(); return; }
+    sb = window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseAnonKey, { auth: { persistSession: true, autoRefreshToken: true } });
+    sb.auth.onAuthStateChange((event, session) => {
+      const next = session ? session.user : null;
+      const changed = (next && next.id) !== (user && user.id);
+      user = next;
+      renderAccount();
+      if (!changed) return;
+      // Supabase çağrısını bu olayın dışında yap (kütüphanenin önerisi)
+      setTimeout(() => { if (user) startSync(); else { stopSync(); setSync("signedout"); } }, 0);
+    });
+  }
+
+  window.addEventListener("online", () => { if (user) { flush(); pullAll(); } });
+  window.addEventListener("offline", () => { if (user) setSync("offline"); });
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible" && user) { flush(); pullAll(); subscribeRealtime(); }
+  });
+
+  // ---------- Hesap ve yedek ----------
+  function acctMsg(text, bad) {
+    const m = $("acctmsg");
+    m.textContent = text || "";
+    m.style.color = bad ? "var(--high)" : "var(--muted)";
+  }
+  function renderAccount() {
+    const has = !!(CFG.supabaseUrl && CFG.supabaseAnonKey);
+    $("acct-noconfig").hidden = has;
+    $("acct-in").hidden = !has || !user;
+    $("acct-out").hidden = !has || !!user;
+    if (user) $("acctemail").textContent = user.email || "";
+  }
+  function authErr(error) {
+    const m = String((error && error.message) || error || "");
+    if (/invalid login credentials/i.test(m)) return "E-posta ya da şifre hatalı.";
+    if (/email not confirmed/i.test(m)) return "E-posta henüz onaylanmadı. Gelen kutundaki onay bağlantısına tıkla.";
+    if (/already registered|already exists/i.test(m)) return "Bu e-postayla zaten hesap var; Giriş yap'ı kullan.";
+    if (/rate limit|too many/i.test(m)) return "Çok fazla deneme yapıldı; birkaç dakika sonra tekrar dene.";
+    if (/password/i.test(m) && /least|short|weak/i.test(m)) return "Şifre çok kısa ya da zayıf; daha uzun bir şifre seç.";
+    if (/failed to fetch|network|load failed|fetch/i.test(m)) return "Sunucuya ulaşılamadı. İnternetini ve config.js'deki adresi kontrol et.";
+    return m || "Bilinmeyen bir hata oluştu.";
+  }
+  async function authCall(kind) {
+    if (!sb) { acctMsg("Bağlantı kurulamadı, internetini kontrol et.", true); return; }
+    const email = $("authemail").value.trim();
+    const password = $("authpass").value;
+    if (!email || password.length < 6) { acctMsg("E-posta ve en az 6 karakterli şifre gir.", true); return; }
+    acctMsg("Bekle…");
+    let data = null, error = null;
+    try {
+      ({ data, error } = await (kind === "up" ? sb.auth.signUp({ email, password }) : sb.auth.signInWithPassword({ email, password })));
+    } catch (e) { error = e; }
+    $("authpass").value = "";
+    if (error) { acctMsg(authErr(error), true); return; }
+    if (kind === "up" && !data.session) acctMsg("Hesap oluşturuldu. E-postana gelen onay bağlantısına tıkla, sonra burada giriş yap.");
+    else { acctMsg(""); toast("Giriş yapıldı, eşitleniyor"); }
+  }
+  $("signin").onclick = () => authCall("in");
+  $("signup").onclick = () => authCall("up");
+  $("signout").onclick = async () => {
+    if (dirty.size && !confirm("Henüz gönderilmemiş değişiklikler var. Yine de çıkış yapılsın mı?")) return;
+    await sb.auth.signOut();
+    toast("Çıkış yapıldı");
+  };
+  $("syncnow").onclick = () => { flush(); pullAll(); };
+  $("sync").onclick = () => { $("openset").click(); };
+
+  $("copybackup").onclick = async () => {
+    const text = JSON.stringify({ app: "gunluk-isler", v: 1, days, rec, settings, goals });
+    try { await navigator.clipboard.writeText(text); toast("Yedek kopyalandı"); }
+    catch (e) { $("backuptext").value = text; $("backuptext").select(); toast("Kopyalanamadı; metni kutudan elle kopyala"); }
+  };
+  $("loadbackup").onclick = () => {
+    let x;
+    try { x = JSON.parse($("backuptext").value); } catch (e) { toast("Yedek metni okunamadı"); return; }
+    if (!x || x.app !== "gunluk-isler" || typeof x.days !== "object") { toast("Bu bir Günlük İşler yedeği değil"); return; }
+    if (!confirm("Yedekteki günler bu cihazdaki aynı günlerin yerine yazılacak. Devam edilsin mi?")) return;
+    const keys = [];
+    for (const [k, v] of Object.entries(x.days || {})) if (isDayKey(k)) { days[k] = normDay(v); keys.push(k); }
+    if (x.rec) { rec = { items: Array.isArray(x.rec.items) ? x.rec.items : [] }; keys.push(REC_ID); }
+    if (x.settings) { settings = normSettings(x.settings); fillCats(); keys.push(SET_ID); }
+    if (x.goals) { goals = normGoals(x.goals); keys.push(GOAL_ID); }
+    save(...keys);
+    $("backuptext").value = "";
+    render();
+    toast(`${Object.keys(x.days || {}).length} gün yüklendi`);
+  };
+
+  // ---------- Yardımcılar ----------
+  let toastTimer;
+  function toast(msg) {
+    const t = $("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove("show"), 2200);
+  }
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+  const fmtShort = (k) => fromKey(k).toLocaleDateString("tr-TR", { day: "numeric", month: "short", weekday: "short" });
+
+  // ---------- Kutlama ----------
+  const prevAll = {};
+  let celebTimer;
+  function celebrate() {
+    const box = $("celebrate");
+    box.innerHTML = "";
+    box.append(el("div", "glow"));
+    const colors = ["#e9b44c", "#c4284a", "#f3e8ea", "#e9909f"];
+    for (let i = 0; i < 26; i++) {
+      const s = el("span", "spark");
+      const a = (i / 26) * Math.PI * 2 + Math.random() * 0.3;
+      const r = 120 + Math.random() * 140;
+      s.style.setProperty("--x", Math.round(Math.cos(a) * r) + "px");
+      s.style.setProperty("--y", Math.round(Math.sin(a) * r) + "px");
+      s.style.background = colors[i % colors.length];
+      s.style.animationDelay = (Math.random() * 0.25) + "s";
+      box.append(s);
+    }
+    const msg = el("div", "msg", current === todayKey() ? "Harika, bugün tamam!" : "Harika, bu gün tamam!");
+    msg.append(el("small", null, "Tüm işler bitti"));
+    box.append(msg);
+    box.classList.add("show");
+    clearTimeout(celebTimer);
+    celebTimer = setTimeout(() => box.classList.remove("show"), 2600);
+  }
+
+  // ---------- Kategori grafiği ----------
+  function renderCatChart() {
+    const d = fromKey(current);
+    const from = toKey(new Date(d.getFullYear(), d.getMonth(), 1));
+    const to = toKey(new Date(d.getFullYear(), d.getMonth() + 1, 0));
+    $("cattitle").textContent = "Kategoriler · " + d.toLocaleDateString("tr-TR", { month: "long" });
+    const stats = {};
+    for (let k = from; k <= to; k = addDays(k, 1)) {
+      for (const t of tasksFor(k)) {
+        const c = t.cat || "Kişisel";
+        stats[c] ||= { done: 0, total: 0 };
+        stats[c].total++;
+        if (t.done) stats[c].done++;
+      }
+    }
+    const rows = Object.entries(stats).sort((a, b) => b[1].done - a[1].done || b[1].total - a[1].total);
+    const box = $("cbars");
+    box.innerHTML = "";
+    if (!rows.length) { box.append(el("div", "hint", "Bu ay henüz iş yok.")); return; }
+    const max = Math.max(...rows.map(([, s]) => s.total));
+    for (const [name, s] of rows) {
+      const row = el("div", "cbar");
+      row.title = `${name}: ${s.done} tamamlandı, toplam ${s.total}`;
+      const track = el("div", "ct");
+      const fill = el("div");
+      fill.style.width = (s.done / max * 100) + "%";
+      fill.style.background = catColor(name);
+      track.append(fill);
+      const v = el("span", "cv");
+      v.append(el("b", null, String(s.done)), document.createTextNode(" / " + s.total));
+      row.append(el("span", "cl", name), track, v);
+      box.append(row);
+    }
+  }
+
+  // ---------- Tamamlama ve günün 3 işi ----------
+  function setDone(id, checked) {
+    const r = real(current, getTask(current, id));
+    if (!r) return;
+    r.done = checked;
+    if (r.done && r.subs.length) r.subs.forEach(s => s.done = true);
+    save(current); render();
+  }
+  function toggleStar(id) {
+    const t = getTask(current, id);
+    if (!t) return;
+    if (!t.star && tasksFor(current).filter(x => x.star).length >= 3) { toast("En fazla 3 iş seçebilirsin"); return; }
+    const r = real(current, t);
+    r.star = !r.star;
+    if (!r.star) delete r.star;
+    save(current); render();
+  }
+  function renderTop3(all) {
+    const box = $("top3");
+    box.innerHTML = "";
+    const top = sorted(all.filter(t => t.star));
+    if (!top.length) {
+      box.append(el("div", "hint", "Listede bir işin yanındaki ☆ işaretine dokunarak bugünün en önemli 3 işini buraya al."));
+      return;
+    }
+    top.forEach((t, i) => {
+      const row = el("div", "t3" + (t.done ? " done" : ""));
+      const cb = el("input");
+      cb.type = "checkbox";
+      cb.checked = !!t.done;
+      cb.setAttribute("aria-label", "Tamamlandı");
+      cb.onchange = () => setDone(t.id, cb.checked);
+      const title = el("span", "t3t", t.title);
+      title.onclick = () => openEdit(t.id);
+      const star = el("button", "star on", "★");
+      star.type = "button";
+      star.title = "Günün 3 işinden çıkar";
+      star.setAttribute("aria-label", star.title);
+      star.onclick = () => toggleStar(t.id);
+      row.append(el("span", "t3n", String(i + 1)), cb, title, star);
+      box.append(row);
+    });
+  }
+
+  // ---------- Hedefler ----------
+  function goalRange(g, k) {
+    if (g.period === "week") {
+      const from = addDays(k, -((fromKey(k).getDay() + 6) % 7));
+      return [from, addDays(from, 6), from];
+    }
+    const d = fromKey(k);
+    return [toKey(new Date(d.getFullYear(), d.getMonth(), 1)), toKey(new Date(d.getFullYear(), d.getMonth() + 1, 0)), k.slice(0, 7)];
+  }
+  function goalProgress(g, k) {
+    const [from, to, pk] = goalRange(g, k);
+    let n = 0;
+    for (const dk of Object.keys(days)) {
+      if (dk < from || dk > to) continue;
+      for (const t of days[dk].tasks) if (t.done && t.goalId === g.id) n++;
+    }
+    return { linked: n, total: Math.max(0, n + (Number(g.adj[pk]) || 0)), pk, from, to };
+  }
+  function renderGoals() {
+    const box = $("goals");
+    box.innerHTML = "";
+    if (!goals.items.length) {
+      box.append(el("div", "hint", "Henüz hedef yok. Aşağıdan ekle; sonra bir işin düzenleme penceresinden o işi hedefe bağlayabilirsin."));
+      return;
+    }
+    for (const g of goals.items) {
+      const p = goalProgress(g, current);
+      const wrap = el("div", "goal");
+      const head = el("div", "ghead");
+      const label = g.period === "week"
+        ? `Hafta: ${fromKey(p.from).toLocaleDateString("tr-TR", { day: "numeric", month: "short" })} – ${fromKey(p.to).toLocaleDateString("tr-TR", { day: "numeric", month: "short" })}`
+        : fromKey(p.from).toLocaleDateString("tr-TR", { month: "long", year: "numeric" });
+      const del = el("button", "gdel", "×");
+      del.type = "button";
+      del.setAttribute("aria-label", "Hedefi sil");
+      let armT;
+      del.onclick = () => {
+        if (!del.classList.contains("armed")) {
+          del.classList.add("armed"); del.textContent = "Sil?";
+          armT = setTimeout(() => { del.classList.remove("armed"); del.textContent = "×"; }, 3000);
+          return;
+        }
+        clearTimeout(armT);
+        goals.items = goals.items.filter(x => x.id !== g.id);
+        save(GOAL_ID); render(); toast("Hedef silindi");
+      };
+      head.append(el("span", "gt", g.title), el("span", "gp", label), del);
+
+      const bar = el("div", "gbar" + (p.total >= g.target ? " ok" : ""));
+      const fill = el("div");
+      fill.style.width = Math.min(100, Math.round(p.total / g.target * 100)) + "%";
+      bar.append(fill);
+
+      const foot = el("div", "gfoot");
+      const count = el("span", "gc");
+      const b = el("b", null, `${p.total} / ${g.target}`);
+      count.append(b, document.createTextNode(p.total >= g.target ? " · tamamlandı ✓" : p.linked ? ` · ${p.linked} tanesi bağlı işlerden` : ""));
+      const minus = el("button", null, "−");
+      minus.type = "button";
+      minus.setAttribute("aria-label", "Bir azalt");
+      minus.onclick = () => { if (p.total <= 0) return; g.adj[p.pk] = (Number(g.adj[p.pk]) || 0) - 1; save(GOAL_ID); render(); };
+      const plus = el("button", null, "+");
+      plus.type = "button";
+      plus.setAttribute("aria-label", "Bir artır");
+      plus.onclick = () => { g.adj[p.pk] = (Number(g.adj[p.pk]) || 0) + 1; save(GOAL_ID); render(); };
+      foot.append(count, minus, plus);
+
+      wrap.append(head, bar, foot);
+      box.append(wrap);
+    }
+  }
+  $("gaddform").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const f = e.target.elements;
+    const title = f.gtitle.value.trim();
+    const target = Math.round(Number(f.gtarget.value));
+    if (!title || !(target >= 1)) return;
+    goals.items.push({ id: newId(), title, target: Math.min(999, target), period: f.gperiod.value === "week" ? "week" : "month", adj: {} });
+    save(GOAL_ID);
+    f.gtitle.value = "";
+    render();
+    toast("Hedef eklendi");
+  });
+  function fillGoals() {
+    const s = $("egoal");
+    s.innerHTML = "";
+    s.append(new Option("Bağlı değil", ""));
+    for (const g of goals.items) s.append(new Option(g.title + (g.period === "week" ? " (haftalık)" : " (aylık)"), g.id));
+  }
+
+  function goTo(k) {
+    current = k;
+    calY = fromKey(k).getFullYear();
+    calM = fromKey(k).getMonth();
+    render();
+  }
+
+  // ---------- Sekmeler ----------
+  const TAB_KEY = "gunluk-isler-tab";
+  let tab = "tasks";
+  try { const t = store && store.getItem(TAB_KEY); if (["tasks", "habits", "summary"].includes(t)) tab = t; } catch (e) {}
+  function setTab(t) {
+    tab = t;
+    document.querySelectorAll("[data-tab]").forEach(x => x.classList.toggle("off", x.dataset.tab !== t));
+    document.querySelectorAll("#tabbar button").forEach(b => {
+      b.classList.toggle("on", b.dataset.t === t);
+      if (b.dataset.t === t) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
+    });
+    try { store && store.setItem(TAB_KEY, t); } catch (e) {}
+  }
+  $("tabbar").onclick = (e) => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    setTab(b.dataset.t);
+    window.scrollTo({ top: 0 });
+  };
+
+  // ---------- Aylık takvim ----------
+  function renderCal() {
+    const box = $("cal");
+    box.innerHTML = "";
+    $("caltitle").textContent = new Date(calY, calM, 1).toLocaleDateString("tr-TR", { month: "long", year: "numeric" });
+    for (const n of ["Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz"]) box.append(el("div", "dh", n));
+    const lead = (new Date(calY, calM, 1).getDay() + 6) % 7;
+    for (let i = 0; i < lead; i++) box.append(el("div", "cd blank"));
+    const count = new Date(calY, calM + 1, 0).getDate();
+    const tk = todayKey();
+    for (let d = 1; d <= count; d++) {
+      const k = toKey(new Date(calY, calM, d));
+      const ts = tasksFor(k);
+      const done = ts.filter(t => t.done).length;
+      let cls = "cd";
+      if (ts.length) {
+        if (done === ts.length) cls += " c-full";
+        else if (k > tk) cls += " c-plan";
+        else cls += done / ts.length >= 0.5 ? " c-part" : " c-none";
+      }
+      if (k === tk) cls += " today";
+      if (k === current) cls += " sel";
+      const b = el("button", cls);
+      b.type = "button";
+      b.append(el("span", "cn", String(d)), el("span", "cr", ts.length ? `${done}/${ts.length}` : ""));
+      const mood = days[k] && days[k].h && days[k].h.mood;
+      if (mood) b.append(el("span", "cm", MOODS[mood - 1]));
+      b.setAttribute("aria-label", fromKey(k).toLocaleDateString("tr-TR", { day: "numeric", month: "long" }) + (ts.length ? `, ${done}/${ts.length} tamamlandı` : ""));
+      b.onclick = () => { goTo(k); setTab("tasks"); window.scrollTo({ top: 0 }); };
+      box.append(b);
+    }
+  }
+  $("calprev").onclick = () => { calM--; if (calM < 0) { calM = 11; calY--; } renderCal(); };
+  $("calnext").onclick = () => { calM++; if (calM > 11) { calM = 0; calY++; } renderCal(); };
+
+  // ---------- Çizim ----------
+  function renderWeek() {
+    const w = $("week");
+    w.innerHTML = "";
+    const d = fromKey(current);
+    const monday = addDays(current, -((d.getDay() + 6) % 7));
+    const tk = todayKey();
+    for (let i = 0; i < 7; i++) {
+      const k = addDays(monday, i);
+      const ts = tasksFor(k);
+      const done = ts.filter(t => t.done).length;
+      const b = el("button", "wd");
+      b.type = "button";
+      if (k === current) b.classList.add("active");
+      if (k === tk) b.classList.add("today");
+      if (ts.length && done === ts.length) b.classList.add("alldone");
+      else if (ts.length && k < tk) b.classList.add("missed");
+      const mood = days[k] && days[k].h && days[k].h.mood;
+      b.append(el("span", "n", shortNames[fromKey(k).getDay()]), el("span", "d", String(fromKey(k).getDate())), el("span", "c", ts.length ? `${done}/${ts.length}` : "–"), el("span", "m", mood ? MOODS[mood - 1] : ""));
+      b.title = fromKey(k).toLocaleDateString("tr-TR", { weekday: "long", day: "numeric", month: "long" });
+      b.onclick = () => goTo(k);
+      w.append(b);
+    }
+  }
+
+  function renderStats() {
+    const tk = todayKey();
+    const count = (from, to) => {
+      let done = 0, total = 0;
+      for (let k = from; k <= to; k = addDays(k, 1)) { const ts = tasksFor(k); total += ts.length; done += ts.filter(t => t.done).length; }
+      return `${done}/${total}`;
+    };
+    const t = fromKey(tk);
+    const monday = addDays(tk, -((t.getDay() + 6) % 7));
+    $("stWeek").textContent = count(monday, addDays(monday, 6));
+    const first = toKey(new Date(t.getFullYear(), t.getMonth(), 1));
+    const last = toKey(new Date(t.getFullYear(), t.getMonth() + 1, 0));
+    $("stMonth").textContent = count(first, last);
+    let streak = 0, k = tk;
+    const full = (k) => { const ts = tasksFor(k); return ts.length > 0 && ts.every(x => x.done); };
+    if (full(k)) streak++;
+    k = addDays(k, -1);
+    for (let i = 0; i < 400 && full(k); i++) { streak++; k = addDays(k, -1); }
+    $("stStreak").textContent = streak + " gün";
+
+    let waterOk = 0, elapsed = 0, sleepSum = 0, sleepN = 0;
+    for (let i = 0; i < 7; i++) {
+      const k = addDays(monday, i);
+      if (k > tk) break;
+      elapsed++;
+      const h = days[k] && days[k].h;
+      if (h && h.water >= settings.water) waterOk++;
+      if (h && h.sleep != null) { sleepSum += h.sleep; sleepN++; }
+    }
+    $("stWater").textContent = `${waterOk}/${elapsed}`;
+    $("stSleep").textContent = sleepN ? (sleepSum / sleepN).toFixed(1).replace(".", ",") + " sa" : "–";
+  }
+
+  // ---------- Gecikenler ----------
+  function overdueList() {
+    const tk = todayKey();
+    const out = [];
+    for (const k of Object.keys(days)) {
+      if (k >= tk) continue;
+      for (const t of days[k].tasks) if (!t.done && !t.recId) out.push([k, t]);
+    }
+    return out.sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0));
+  }
+  function bringToday(k, id) {
+    const tk = todayKey();
+    const d = day(k);
+    const t = d.tasks.find(x => x.id === id);
+    if (!t) return false;
+    d.tasks = d.tasks.filter(x => x.id !== id);
+    t.ord = Date.now();
+    delete t.star;
+    day(tk).tasks.push(t);
+    return true;
+  }
+  function renderOverdue() {
+    const tk = todayKey();
+    const list = current === tk ? overdueList() : [];
+    $("odcard").hidden = !list.length;
+    if (!list.length) return;
+    $("odtitle").textContent = `Gecikenler (${list.length})`;
+    const box = $("odlist");
+    box.innerHTML = "";
+    for (const [k, t] of list) {
+      const row = el("div", "od");
+      const title = el("span", "odt", t.title);
+      title.title = "O güne git";
+      title.onclick = () => goTo(k);
+      const bring = el("button", "bring", "Bugüne al");
+      bring.type = "button";
+      bring.onclick = () => { if (bringToday(k, t.id)) { save(k, tk); render(); toast("Bugüne alındı"); } };
+      const doneBtn = el("button", null, "✓ Yaptım");
+      doneBtn.type = "button";
+      doneBtn.onclick = () => {
+        const r = day(k).tasks.find(x => x.id === t.id);
+        if (!r) return;
+        r.done = true;
+        save(k); render(); toast("Tamamlandı olarak işaretlendi");
+      };
+      row.append(el("span", "odd", fmtShort(k)), title, bring, doneBtn);
+      box.append(row);
+    }
+  }
+  $("odall").onclick = () => {
+    const tk = todayKey();
+    const keys = new Set([tk]);
+    for (const [k, t] of overdueList()) if (bringToday(k, t.id)) keys.add(k);
+    save(...keys); render();
+    toast("Hepsi bugüne alındı");
+  };
+
+  // ---------- Saat çizelgesi ----------
+  function renderTimeline(all) {
+    const box = $("timeline");
+    box.innerHTML = "";
+    const timed = all.filter(t => /^\d\d:\d\d$/.test(t.time || "")).sort((a, b) => a.time.localeCompare(b.time));
+    if (!timed.length) {
+      box.append(el("div", "hint", "Bu gün saatli iş yok. İş eklerken saat verirsen burada saatine göre dizilir."));
+      box.style.borderTop = "0";
+      return;
+    }
+    box.style.borderTop = "";
+    const isToday = current === todayKey();
+    const now = new Date();
+    const hrs = timed.map(t => +t.time.slice(0, 2));
+    if (isToday) hrs.push(now.getHours());
+    const from = Math.min(8, ...hrs), to = Math.max(20, ...hrs);
+    for (let h = from; h <= to; h++) {
+      const row = el("div", "hr");
+      const cell = el("div", "hc");
+      for (const t of timed.filter(x => +x.time.slice(0, 2) === h)) {
+        const c = el("button", "chip" + (t.done ? " done" : ""));
+        c.type = "button";
+        c.append(el("b", null, t.time), document.createTextNode(t.title));
+        c.onclick = () => openEdit(t.id);
+        cell.append(c);
+      }
+      row.append(el("span", "hl", pad(h) + ":00"), cell);
+      if (isToday && h === now.getHours()) {
+        const line = el("div", "now");
+        line.style.top = (now.getMinutes() / 60 * 100) + "%";
+        line.title = "Şu an";
+        row.append(line);
+      }
+      box.append(row);
+    }
+  }
+  const nowTimer = setInterval(() => {
+    if (current === todayKey() && !document.querySelector("dialog[open]")) renderTimeline(tasksFor(current));
+  }, 60000);
+
+  // ---------- Alışkanlıklar ----------
+  function renderHabits() {
+    const h = day().h;
+    const g = $("glasses");
+    g.innerHTML = "";
+    for (let i = 0; i < settings.water; i++) {
+      const b = el("button", "glass" + (i < h.water ? " full" : ""));
+      b.type = "button";
+      b.setAttribute("aria-label", (i + 1) + ". bardak");
+      b.onclick = () => { const d = day(); d.h.water = d.h.water === i + 1 ? i : i + 1; save(current); render(); };
+      g.append(b);
+    }
+    $("waterv").textContent = `${h.water} / ${settings.water} bardak`;
+
+    const m = $("moods");
+    m.innerHTML = "";
+    MOODS.forEach((e, i) => {
+      const b = el("button", "mood" + (h.mood === i + 1 ? " sel" : ""), e);
+      b.type = "button";
+      b.title = MOOD_NAMES[i];
+      b.setAttribute("aria-label", MOOD_NAMES[i]);
+      b.setAttribute("aria-pressed", String(h.mood === i + 1));
+      b.onclick = () => { const d = day(); d.h.mood = d.h.mood === i + 1 ? 0 : i + 1; save(current); render(); };
+      m.append(b);
+    });
+    $("moodv").textContent = h.mood ? MOOD_NAMES[h.mood - 1] : "";
+
+    if (document.activeElement !== $("sleep")) $("sleep").value = h.sleep == null ? "" : String(h.sleep);
+  }
+  function setSleep(v) {
+    const d = day();
+    d.h.sleep = Number.isFinite(v) ? Math.min(24, Math.max(0, Math.round(v * 2) / 2)) : null;
+    save(current); render();
+  }
+  $("sleep").onchange = (e) => setSleep(e.target.value === "" ? NaN : parseFloat(String(e.target.value).replace(",", ".")));
+  $("sleepm").onclick = () => setSleep((day().h.sleep ?? 8) - 0.5);
+  $("sleepp").onclick = () => setSleep((day().h.sleep ?? 7) + 0.5);
+
+  // ---------- Kategoriler ----------
+  function fillCats() {
+    for (const s of [$("addcat"), $("ecat")]) {
+      const v = s.value;
+      s.innerHTML = "";
+      for (const c of settings.cats) s.append(new Option(c.name, c.name));
+      if (settings.cats.some(c => c.name === v)) s.value = v;
+    }
+    const f = $("catfilter");
+    f.innerHTML = "";
+    f.append(new Option("Tüm kategoriler", ""));
+    for (const c of settings.cats) f.append(new Option(c.name, c.name));
+    if (settings.cats.some(c => c.name === catF)) f.value = catF; else { catF = ""; f.value = ""; }
+  }
+  $("catfilter").onchange = (e) => { catF = e.target.value; render(); };
+
+  const sdlg = $("setdlg");
+  let draftCats = [];
+  function renderCatRows() {
+    const box = $("catrows");
+    box.innerHTML = "";
+    draftCats.forEach((c, i) => {
+      const row = el("div", "crow");
+      const name = el("input");
+      name.type = "text";
+      name.value = c.name;
+      name.setAttribute("aria-label", "Kategori adı");
+      name.oninput = () => { c.name = name.value; };
+      const color = el("input");
+      color.type = "color";
+      color.value = c.color;
+      color.setAttribute("aria-label", "Kategori rengi");
+      color.oninput = () => { c.color = color.value; };
+      const del = el("button", "danger", "×");
+      del.type = "button";
+      del.setAttribute("aria-label", "Kategoriyi sil");
+      del.disabled = draftCats.length <= 1;
+      del.onclick = () => { draftCats.splice(i, 1); renderCatRows(); };
+      row.append(name, color, del);
+      box.append(row);
+    });
+  }
+  $("openset").onclick = () => {
+    draftCats = settings.cats.map(c => ({ ...c, orig: c.name }));
+    $("watergoal").value = settings.water;
+    $("newcat").value = "";
+    renderCatRows();
+    sdlg.showModal();
+  };
+  function addCat() {
+    const n = $("newcat").value.trim();
+    if (!n) return;
+    if (draftCats.some(c => c.name.trim().toLocaleLowerCase("tr-TR") === n.toLocaleLowerCase("tr-TR"))) { toast("Bu kategori zaten var"); return; }
+    draftCats.push({ name: n, color: $("newcatcolor").value });
+    $("newcat").value = "";
+    renderCatRows();
+  }
+  $("addcatbtn").onclick = addCat;
+  $("newcat").onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); addCat(); } };
+  $("setcancel").onclick = () => sdlg.close();
+  $("setform").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const seen = new Set();
+    const cats = [];
+    const renames = {};
+    for (const c of draftCats) {
+      const n = c.name.trim();
+      if (!n || seen.has(n)) continue;
+      seen.add(n);
+      cats.push({ name: n, color: c.color });
+      if (c.orig && c.orig !== n) renames[c.orig] = n;
+    }
+    if (!cats.length) { toast("En az bir kategori olmalı"); return; }
+    settings = normSettings({ cats, water: $("watergoal").value });
+    // Adı değişen kategorileri eski işlerde de güncelle
+    const changed = new Set();
+    if (Object.keys(renames).length) {
+      for (const [k, d] of Object.entries(days)) {
+        for (const t of d.tasks) if (renames[t.cat]) { t.cat = renames[t.cat]; changed.add(k); }
+      }
+      let recChanged = false;
+      for (const r of rec.items) if (renames[r.cat]) { r.cat = renames[r.cat]; recChanged = true; }
+      if (recChanged) changed.add(REC_ID);
+    }
+    if (renames[catF]) catF = renames[catF];
+    save(SET_ID, ...changed);
+    fillCats();
+    sdlg.close();
+    render();
+    toast("Ayarlar kaydedildi");
+  });
+
+  function render() {
+    $("date").value = current;
+    $("datelabel").textContent = fromKey(current).toLocaleDateString("tr-TR", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+    $("weeklyOpt").textContent = "Her " + dayNames[fromKey(current).getDay()];
+
+    const all = tasksFor(current);
+    const total = all.length;
+    const done = all.filter(t => t.done).length;
+    const pct = total ? Math.round((done / total) * 100) : 0;
+    $("barfill").style.width = pct + "%";
+    $("progress").textContent = total ? `${done} / ${total} tamamlandı · %${pct}` : "Henüz iş eklenmedi";
+
+    const list = $("list");
+    list.innerHTML = "";
+    const shown = sorted(all).filter(t => (filter === "all" || (filter === "done" ? t.done : !t.done)) && (!catF || t.cat === catF));
+    if (!shown.length) list.append(el("li", "empty", total ? "Bu filtrede iş yok." : "Bu gün için iş yok. Yukarıdan ekleyebilirsin."));
+
+    const isPast = current < todayKey();
+    for (const t of shown) {
+      const late = !t.done && isPast;
+      const li = el("li", "task" + (t.done ? " done" : "") + (late ? " late" : ""));
+      li.dataset.id = t.id;
+
+      const handle = el("span", "handle", "⋮⋮");
+      handle.title = "Sürükleyerek sırala";
+      handle.addEventListener("pointerdown", (e) => startDrag(e, li, shown));
+
+      const cb = el("input");
+      cb.type = "checkbox";
+      cb.checked = !!t.done;
+      cb.setAttribute("aria-label", "Tamamlandı");
+      cb.onchange = () => setDone(t.id, cb.checked);
+
+      const dot = el("span", "dot " + (prioName[t.prio] ? t.prio : "mid"));
+      dot.title = (prioName[t.prio] || "Orta") + " öncelik";
+
+      const body = el("div", "t-body");
+      const title = el("div", "t-title", t.title);
+      title.tabIndex = 0;
+      title.setAttribute("role", "button");
+      title.onclick = () => openEdit(t.id);
+      title.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openEdit(t.id); } };
+      const meta = el("div", "t-meta");
+      const tag = el("span", "tag", t.cat || "Kişisel");
+      const cc = catColor(t.cat);
+      tag.style.color = cc;
+      tag.style.background = cc + "26";
+      meta.append(tag);
+      if (t.time) meta.append(el("span", null, "⏰ " + t.time));
+      if (t.recId) { const r = rec.items.find(x => x.id === t.recId); if (r) meta.append(el("span", null, "↻ " + recText(r))); }
+      if (t.subs && t.subs.length) meta.append(el("span", null, `☑ ${t.subs.filter(s => s.done).length}/${t.subs.length}`));
+      const goal = t.goalId && goals.items.find(g => g.id === t.goalId);
+      if (goal) meta.append(el("span", "ggoal", "◎ " + goal.title));
+      body.append(title, meta);
+
+      if (t.subs && t.subs.length) {
+        const subs = el("div", "subs");
+        for (const s of t.subs) {
+          const lab = el("label", "sub" + (s.done ? " done" : ""));
+          const sc = el("input");
+          sc.type = "checkbox";
+          sc.checked = !!s.done;
+          sc.onchange = () => {
+            const r = getTask(current, t.id);
+            const rs = r && r.subs.find(x => x.id === s.id);
+            if (!rs) return;
+            rs.done = sc.checked;
+            if (r.subs.every(x => x.done)) r.done = true;
+            else if (!sc.checked) r.done = false;
+            save(current); render();
+          };
+          lab.append(sc, el("span", null, s.t));
+          subs.append(lab);
+        }
+        body.append(subs);
+      }
+
+      const status = el("span", "status " + (t.done ? "ok" : "open"), t.done ? "Yapıldı" : (late ? "Gecikti" : "Yapılmadı"));
+
+      const del = el("button", "del", "×");
+      del.title = "Sil";
+      del.setAttribute("aria-label", "Sil");
+      let armTimer;
+      del.onclick = () => {
+        if (!del.classList.contains("armed")) {
+          del.classList.add("armed"); del.textContent = "Sil?";
+          armTimer = setTimeout(() => { del.classList.remove("armed"); del.textContent = "×"; }, 3000);
+          return;
+        }
+        clearTimeout(armTimer);
+        removeTask(current, t.id);
+        save(current); render();
+        toast(t.recId ? "Bu günden kaldırıldı (tekrar sürüyor)" : "İş silindi");
+      };
+
+      const star = el("button", "star" + (t.star ? " on" : ""), t.star ? "★" : "☆");
+      star.type = "button";
+      star.title = t.star ? "Günün 3 işinden çıkar" : "Günün 3 işine ekle";
+      star.setAttribute("aria-label", star.title);
+      star.setAttribute("aria-pressed", String(!!t.star));
+      star.onclick = () => toggleStar(t.id);
+
+      li.append(handle, cb, dot, body, star, status, del);
+      list.append(li);
+    }
+    renderTop3(all);
+    renderGoals();
+
+    if (document.activeElement !== $("notes")) $("notes").value = day().notes || "";
+    renderWeek();
+    renderOverdue();
+    renderTimeline(all);
+    renderHabits();
+    renderStats();
+    renderCal();
+    renderCatChart();
+    renderSearch();
+    const allDone = total > 0 && done === total;
+    if (allDone && prevAll[current] === false) celebrate();
+    prevAll[current] = allDone;
+    const open = total - done;
+    $("tabbadge").hidden = !open;
+    $("tabbadge").textContent = String(open);
+  }
+
+  function removeTask(k, id) {
+    const t = getTask(k, id);
+    if (!t) return;
+    const d = day(k);
+    if (t.recId && !d.skip.includes(t.recId)) d.skip.push(t.recId);
+    d.tasks = d.tasks.filter(x => x.id !== id);
+  }
+
+  // ---------- Sürükleyip sıralama ----------
+  function startDrag(e, li, shown) {
+    if (e.button !== 0 && e.pointerType === "mouse") return;
+    e.preventDefault();
+    const handle = e.currentTarget;
+    handle.setPointerCapture(e.pointerId);
+    const items = [...$("list").querySelectorAll("li.task")];
+    const from = items.indexOf(li);
+    const rects = items.map(x => x.getBoundingClientRect());
+    const startY = e.clientY;
+    let dy = 0;
+    li.classList.add("dragging");
+    const move = (ev) => {
+      dy = ev.clientY - startY;
+      li.style.transform = `translateY(${dy}px)`;
+    };
+    const up = () => {
+      handle.removeEventListener("pointermove", move);
+      handle.removeEventListener("pointerup", up);
+      handle.removeEventListener("pointercancel", up);
+      li.classList.remove("dragging");
+      li.style.transform = "";
+      const center = rects[from].top + rects[from].height / 2 + dy;
+      let to = 0;
+      rects.forEach((r, i) => { if (i !== from && r.top + r.height / 2 < center) to++; });
+      if (to === from) return;
+      const order = [...shown];
+      const [moved] = order.splice(from, 1);
+      order.splice(to, 0, moved);
+      order.forEach((t, i) => { const r = real(current, getTask(current, t.id)) || t; r.ord = i; });
+      save(current); render();
+    };
+    handle.addEventListener("pointermove", move);
+    handle.addEventListener("pointerup", up);
+    handle.addEventListener("pointercancel", up);
+  }
+
+  // ---------- Arama ----------
+  function renderSearch() {
+    const q = $("search").value.trim().toLocaleLowerCase("tr-TR");
+    const box = $("results");
+    box.innerHTML = "";
+    if (!q) return;
+    const hits = [];
+    for (const k of Object.keys(days).sort().reverse()) {
+      for (const t of days[k].tasks) {
+        const inSub = (t.subs || []).some(s => (s.t || "").toLocaleLowerCase("tr-TR").includes(q));
+        if ((t.title || "").toLocaleLowerCase("tr-TR").includes(q) || inSub) hits.push([k, t]);
+      }
+    }
+    for (const r of rec.items) {
+      if (!r.end && (r.title || "").toLocaleLowerCase("tr-TR").includes(q)) hits.unshift([null, r]);
+    }
+    if (!hits.length) { box.append(el("div", "hint", "Sonuç bulunamadı.")); return; }
+    for (const [k, t] of hits.slice(0, 50)) {
+      const b = el("button");
+      b.type = "button";
+      if (k) {
+        b.append(el("span", "rd", fmtShort(k)), el("span", "rt", t.title), el("span", "rs " + (t.done ? "ok" : "open"), t.done ? "Yapıldı" : "Yapılmadı"));
+        b.onclick = () => { $("search").value = ""; goTo(k); setTab("tasks"); window.scrollTo({ top: 0 }); };
+      } else {
+        b.append(el("span", "rd", "↻ " + recText(t)), el("span", "rt", t.title), el("span", "rs", "Tekrarlayan"));
+        b.onclick = () => { $("search").value = ""; renderSearch(); };
+      }
+      box.append(b);
+    }
+  }
+  $("search").addEventListener("input", renderSearch);
+
+  // ---------- Düzenleme penceresi ----------
+  const dlg = $("edit");
+  const ef = $("editform");
+  let editing = null; // { k, id, subs }
+
+  function openEdit(id) {
+    const t = getTask(current, id);
+    if (!t) return;
+    editing = { k: current, id, subs: (t.subs || []).map(s => ({ ...s })) };
+    ef.elements.title.value = t.title;
+    ef.elements.time.value = t.time || "";
+    ef.elements.date.value = current;
+    fillCats();
+    if (t.cat && !settings.cats.some(c => c.name === t.cat)) $("ecat").append(new Option(t.cat + " (silinmiş)", t.cat));
+    ef.elements.cat.value = t.cat || settings.cats[0].name;
+    ef.elements.prio.value = prioName[t.prio] ? t.prio : "mid";
+    fillGoals();
+    ef.elements.goal.value = t.goalId && goals.items.some(g => g.id === t.goalId) ? t.goalId : "";
+    const r = t.recId && rec.items.find(x => x.id === t.recId);
+    $("recinfo").hidden = !r || !!r.end;
+    if (r) $("rectext").textContent = "↻ Tekrarlayan iş: " + recText(r);
+    $("newsub").value = "";
+    renderSubs();
+    dlg.showModal();
+  }
+
+  function renderSubs() {
+    const box = $("esubs");
+    box.innerHTML = "";
+    editing.subs.forEach((s, i) => {
+      const row = el("div", "esub");
+      const inp = el("input");
+      inp.value = s.t;
+      inp.setAttribute("aria-label", "Alt madde");
+      inp.oninput = () => { s.t = inp.value; };
+      const x = el("button", null, "×");
+      x.type = "button";
+      x.setAttribute("aria-label", "Alt maddeyi sil");
+      x.onclick = () => { editing.subs.splice(i, 1); renderSubs(); };
+      row.append(inp, x);
+      box.append(row);
+    });
+  }
+  function addSub() {
+    const v = $("newsub").value.trim();
+    if (!v) return;
+    editing.subs.push({ id: newId(), t: v, done: false });
+    $("newsub").value = "";
+    renderSubs();
+    $("newsub").focus();
+  }
+  $("addsub").onclick = addSub;
+  $("newsub").onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); addSub(); } };
+
+  function applyEdit(targetDate) {
+    const { k, id } = editing;
+    const t = real(k, getTask(k, id));
+    if (!t) { toast("İş bulunamadı"); return; }
+    t.title = ef.elements.title.value.trim() || t.title;
+    t.time = ef.elements.time.value;
+    t.cat = ef.elements.cat.value;
+    t.prio = ef.elements.prio.value;
+    if (ef.elements.goal.value) t.goalId = ef.elements.goal.value; else delete t.goalId;
+    t.subs = editing.subs.filter(s => s.t.trim()).map(s => ({ id: s.id, t: s.t.trim(), done: !!s.done }));
+    const to = targetDate || ef.elements.date.value || k;
+    if (to !== k && isDayKey(to)) {
+      const d = day(k);
+      d.tasks = d.tasks.filter(x => x.id !== t.id);
+      if (t.recId) { if (!d.skip.includes(t.recId)) d.skip.push(t.recId); delete t.recId; }
+      delete t.star;
+      t.done = false;
+      t.ord = Date.now();
+      day(to).tasks.push(t);
+      save(k, to);
+      toast(fmtShort(to) + " gününe taşındı");
+    } else {
+      save(k);
+    }
+    dlg.close();
+    render();
+  }
+
+  ef.addEventListener("submit", (e) => { e.preventDefault(); applyEdit(); });
+  $("ecancel").onclick = () => dlg.close();
+  $("tomorrow").onclick = () => applyEdit(addDays(editing.k, 1));
+  $("edel").onclick = () => {
+    const t = getTask(editing.k, editing.id);
+    removeTask(editing.k, editing.id);
+    save(editing.k);
+    dlg.close(); render();
+    toast(t && t.recId ? "Bu günden kaldırıldı (tekrar sürüyor)" : "İş silindi");
+  };
+  $("stoprec").onclick = () => {
+    const t = getTask(editing.k, editing.id);
+    const r = t && rec.items.find(x => x.id === t.recId);
+    if (!r) return;
+    r.end = editing.k;
+    const d = day(editing.k);
+    d.tasks = d.tasks.filter(x => x.recId !== r.id);
+    save(REC_ID, editing.k);
+    dlg.close(); render();
+    toast("Tekrar durduruldu");
+  };
+
+  // ---------- Ekleme ve gezinme ----------
+  $("addform").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const f = e.target.elements;
+    const title = f.title.value.trim();
+    if (!title) return;
+    const base = { title, time: f.time.value, cat: f.cat.value, prio: f.prio.value, ord: Date.now() };
+    if (f.rec.value) {
+      rec.items.push({ id: newId(), ...base, rule: f.rec.value, dow: fromKey(current).getDay(), start: current });
+      save(REC_ID);
+      toast("Tekrarlayan iş eklendi");
+    } else {
+      day().tasks.push({ id: newId(), ...base, done: false, subs: [] });
+      save(current);
+    }
+    f.title.value = ""; f.time.value = ""; f.rec.value = "";
+    f.title.focus();
+    render();
+  });
+
+  $("prev").onclick = () => goTo(addDays(current, -1));
+  $("next").onclick = () => goTo(addDays(current, 1));
+  $("today").onclick = () => goTo(todayKey());
+  $("date").onchange = (e) => { if (e.target.value) goTo(e.target.value); };
+
+  $("filters").onclick = (e) => {
+    const b = e.target.closest("button"); if (!b) return;
+    filter = b.dataset.f;
+    [...$("filters").children].forEach(x => x.classList.toggle("active", x === b));
+    render();
+  };
+
+  $("sortprio").onclick = () => {
+    const order = tasksFor(current).sort((a, b) => prioRank[a.prio] - prioRank[b.prio] || (a.time || "99").localeCompare(b.time || "99"));
+    if (!order.length) return;
+    order.forEach((t, i) => { const r = real(current, getTask(current, t.id)) || t; r.ord = i; });
+    save(current); render();
+    toast("Önceliğe göre dizildi");
+  };
+
+  let noteTimer;
+  $("notes").oninput = (e) => {
+    const k = current;
+    day(k).notes = e.target.value;
+    clearTimeout(noteTimer);
+    noteTimer = setTimeout(() => {
+      save(k);
+      $("saved").textContent = "Kaydedildi ✓";
+      setTimeout(() => $("saved").textContent = "", 1500);
+    }, 600);
+  };
+
+  fillCats();
+  setTab(tab);
+  render();
+  setSync(CFG.supabaseUrl ? "signedout" : "noconfig");
+  connect();
+
+  if ("serviceWorker" in navigator && location.protocol !== "file:") {
+    navigator.serviceWorker.register("./sw.js").catch(() => {});
+  }
+}
+</script>
+</body>
+</html>
