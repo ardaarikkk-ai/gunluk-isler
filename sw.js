@@ -1,6 +1,6 @@
 // Günlük İşler – çevrimdışı çalışma için önbellek.
 // Uygulama dosyaları değiştiğinde CACHE adını artır (gi-v2, gi-v3…).
-const CACHE = "gi-v1";
+const CACHE = "gi-v2";
 const SHELL = [
   "./",
   "./index.html",

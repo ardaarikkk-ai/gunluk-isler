@@ -269,6 +269,19 @@
   .moods { display: flex; gap: 6px; }
   .mood { width: 44px; height: 44px; font-size: 22px; padding: 0; background: var(--bg); }
   .mood.sel { border-color: var(--accent); background: var(--accent-soft); box-shadow: inset 0 0 0 2px var(--accent); }
+  .prhead { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+  .prayers { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+  .pr { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-height: 66px; padding: 8px 2px; border-radius: 10px; background: var(--bg); }
+  .pr .pn { font-weight: 600; font-size: 14px; }
+  .pr .pt { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .pr .pk { font-size: 15px; line-height: 1; }
+  .pr.on { background: #22442c; border-color: #3f7a50; }
+  .pr.on .pt { color: #cfe3d3; }
+  .pr.miss { background: #5c1a24; border-color: #8c2d3c; }
+  .pr.miss .pt { color: #f0c9cf; }
+  .prx { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .prx .pr { flex-direction: row; min-height: 0; padding: 9px 14px; gap: 8px; }
+  .prx:empty { display: none; }
   .sleep { display: flex; align-items: center; gap: 6px; }
   .sleep input { width: 80px; padding: 8px 10px; text-align: center; }
   .sleep button { width: 40px; height: 40px; }
@@ -309,6 +322,8 @@
   .cd .cn { font-size: 14px; font-weight: 600; line-height: 1; }
   .cd .cr { font-size: 12px; color: var(--muted); line-height: 1; white-space: nowrap; }
   .cd .cm { position: absolute; top: 3px; right: 4px; font-size: 13px; line-height: 1; }
+  .cd .cp, .legend .cpl { color: #e9b44c; font-weight: 700; }
+  .cd .cp { position: absolute; bottom: 3px; right: 4px; font-size: 13px; line-height: 1; }
   .cd.today { box-shadow: inset 0 0 0 2px var(--accent-ink); }
   .cd.sel { border-color: var(--ink); }
   .c-full { background: #22442c !important; }
@@ -448,6 +463,13 @@
   </div>
 
   <div class="card" data-tab="habits">
+    <div class="prhead"><h2>Namaz</h2><span class="hv" id="prayv"></span></div>
+    <div class="prayers" id="prayers"></div>
+    <div class="prx" id="prayx"></div>
+    <div class="hint" id="prayhint" style="margin-top:8px"></div>
+  </div>
+
+  <div class="card" data-tab="habits">
     <h2>Alışkanlıklar</h2>
     <div class="habit"><span class="hn">Su</span><div class="glasses" id="glasses"></div><span class="hv" id="waterv"></span></div>
     <div class="habit"><span class="hn">Ruh hali</span><div class="moods" id="moods"></div><span class="hv" id="moodv"></span></div>
@@ -493,6 +515,7 @@
       <span><i class="c-part"></i>Yarısından fazlası</span>
       <span><i class="c-none"></i>Yarısından azı</span>
       <span><i class="c-plan"></i>Planlı</span>
+      <span><b class="cpl">☾</b> 5 vakit kılındı</span>
     </div>
   </div>
 
@@ -510,6 +533,9 @@
       <div class="stat"><div class="num" id="stStreak">–</div><div class="lbl">Üst üste tam gün</div></div>
       <div class="stat"><div class="num" id="stWater">–</div><div class="lbl">Su hedefi tutulan gün (hafta)</div></div>
       <div class="stat"><div class="num" id="stSleep">–</div><div class="lbl">Ortalama uyku (hafta)</div></div>
+      <div class="stat"><div class="num" id="stPrW">–</div><div class="lbl">Kılınan vakit (hafta)</div></div>
+      <div class="stat"><div class="num" id="stPrM">–</div><div class="lbl">Kılınan vakit (ay)</div></div>
+      <div class="stat"><div class="num" id="stPrS">–</div><div class="lbl">Üst üste 5 vakit</div></div>
     </div>
   </div>
 
@@ -575,6 +601,8 @@
       <button type="button" id="addcatbtn">Ekle</button>
     </div>
     <label class="field" style="margin-top:14px">Günlük su hedefi (bardak)<input type="number" id="watergoal" min="1" max="20" step="1" inputmode="numeric"></label>
+    <label class="field" style="margin-top:14px">Namaz vakitleri (şehir)<select id="prcity"></select></label>
+    <div class="hint" style="margin:-4px 0 6px">Saatler Diyanet hesaplama yöntemiyle internetten alınır ve ay boyunca telefonda saklanır.</div>
     <div class="dbtns">
       <div></div>
       <div>
@@ -652,6 +680,10 @@
     .map(([name, color]) => ({ name, color }));
   const MOODS = ["😞", "🙁", "😐", "🙂", "😄"];
   const MOOD_NAMES = ["Kötü", "Pek iyi değil", "İdare eder", "İyi", "Harika"];
+  // Namaz: 5 vakit (id, ad, Aladhan alan adı) ve ekler
+  const PRAYERS = [["s", "Sabah", "Fajr"], ["o", "Öğle", "Dhuhr"], ["i", "İkindi", "Asr"], ["a", "Akşam", "Maghrib"], ["y", "Yatsı", "Isha"]];
+  const PRAY_IDS = [...PRAYERS.map(p => p[0]), "cu", "te"];
+  const CITIES = ["Adana", "Adıyaman", "Afyonkarahisar", "Ağrı", "Aksaray", "Amasya", "Ankara", "Antalya", "Ardahan", "Artvin", "Aydın", "Balıkesir", "Bartın", "Batman", "Bayburt", "Bilecik", "Bingöl", "Bitlis", "Bolu", "Burdur", "Bursa", "Çanakkale", "Çankırı", "Çorum", "Denizli", "Diyarbakır", "Düzce", "Edirne", "Elazığ", "Erzincan", "Erzurum", "Eskişehir", "Gaziantep", "Giresun", "Gümüşhane", "Hakkari", "Hatay", "Iğdır", "Isparta", "İstanbul", "İzmir", "Kahramanmaraş", "Karabük", "Karaman", "Kars", "Kastamonu", "Kayseri", "Kilis", "Kırıkkale", "Kırklareli", "Kırşehir", "Kocaeli", "Konya", "Kütahya", "Malatya", "Manisa", "Mardin", "Mersin", "Muğla", "Muş", "Nevşehir", "Niğde", "Ordu", "Osmaniye", "Rize", "Sakarya", "Samsun", "Şanlıurfa", "Siirt", "Sinop", "Şırnak", "Sivas", "Tekirdağ", "Tokat", "Trabzon", "Tunceli", "Uşak", "Van", "Yalova", "Yozgat", "Zonguldak"];
 
   const normSettings = (x) => {
     const cats = Array.isArray(x && x.cats)
@@ -659,7 +691,13 @@
           .map(c => ({ name: c.name.trim(), color: /^#[0-9a-f]{6}$/i.test(c.color) ? c.color : "#b5835a" }))
       : [];
     const w = Math.round(Number(x && x.water));
-    return { cats: cats.length ? cats : DEFAULT_CATS.map(c => ({ ...c })), water: w >= 1 && w <= 20 ? w : 8 };
+    const city = x && CITIES.includes(x.city) ? x.city : "";
+    return { cats: cats.length ? cats : DEFAULT_CATS.map(c => ({ ...c })), water: w >= 1 && w <= 20 ? w : 8, city };
+  };
+  const normPray = (n) => {
+    const out = {};
+    if (n && typeof n === "object") for (const id of PRAY_IDS) if (n[id] === true) out[id] = true;
+    return out;
   };
 
   // ---------- Veri ----------
@@ -685,7 +723,8 @@
       h: {
         water: Math.max(0, Math.round(Number(h.water) || 0)),
         mood: [1, 2, 3, 4, 5].includes(h.mood) ? h.mood : 0,
-        sleep: typeof h.sleep === "number" && h.sleep >= 0 && h.sleep <= 24 ? h.sleep : null
+        sleep: typeof h.sleep === "number" && h.sleep >= 0 && h.sleep <= 24 ? h.sleep : null,
+        n: normPray(h.n)
       }
     };
   };
@@ -761,7 +800,7 @@
   const bodyFor = (k) => k === REC_ID
     ? { items: rec.items, updatedAt: Date.now() }
     : k === SET_ID
-      ? { cats: settings.cats, water: settings.water, updatedAt: Date.now() }
+      ? { cats: settings.cats, water: settings.water, city: settings.city, updatedAt: Date.now() }
     : k === GOAL_ID
       ? { items: goals.items, updatedAt: Date.now() }
       : { tasks: day(k).tasks, notes: day(k).notes, skip: day(k).skip, h: day(k).h, updatedAt: Date.now() };
@@ -813,7 +852,7 @@
     if (syncedFor !== user.id) {
       syncedFor = user.id;
       for (const [k, v] of Object.entries(days)) {
-        const hasHabit = v.h && (v.h.water || v.h.mood || v.h.sleep != null);
+        const hasHabit = v.h && (v.h.water || v.h.mood || v.h.sleep != null || Object.keys(v.h.n || {}).length);
         if (!remote.has(k) && (v.tasks.length || v.notes || v.skip.length || hasHabit)) dirty.add(k);
       }
       if (!remote.has(REC_ID) && rec.items.length) dirty.add(REC_ID);
@@ -1210,7 +1249,9 @@
       b.append(el("span", "cn", String(d)), el("span", "cr", ts.length ? `${done}/${ts.length}` : ""));
       const mood = days[k] && days[k].h && days[k].h.mood;
       if (mood) b.append(el("span", "cm", MOODS[mood - 1]));
-      b.setAttribute("aria-label", fromKey(k).toLocaleDateString("tr-TR", { day: "numeric", month: "long" }) + (ts.length ? `, ${done}/${ts.length} tamamlandı` : ""));
+      const fullPray = prayCount(k) === 5;
+      if (fullPray) { const p = el("span", "cp", "☾"); p.title = "5 vakit kılındı"; b.append(p); }
+      b.setAttribute("aria-label", fromKey(k).toLocaleDateString("tr-TR", { day: "numeric", month: "long" }) + (ts.length ? `, ${done}/${ts.length} tamamlandı` : "") + (fullPray ? ", 5 vakit namaz kılındı" : ""));
       b.onclick = () => { goTo(k); setTab("tasks"); window.scrollTo({ top: 0 }); };
       box.append(b);
     }
@@ -1274,6 +1315,18 @@
     }
     $("stWater").textContent = `${waterOk}/${elapsed}`;
     $("stSleep").textContent = sleepN ? (sleepSum / sleepN).toFixed(1).replace(".", ",") + " sa" : "–";
+
+    // Namaz: sadece bugüne kadar geçen günler sayılır
+    const prayRange = (from, to) => {
+      let n = 0, d = 0;
+      for (let k = from; k <= to && k <= tk; k = addDays(k, 1)) { n += prayCount(k); d++; }
+      return d ? `${n}/${d * 5}` : "–";
+    };
+    $("stPrW").textContent = prayRange(monday, addDays(monday, 6));
+    $("stPrM").textContent = prayRange(first, last);
+    let pStreak = 0, pk = prayCount(tk) === 5 ? tk : addDays(tk, -1);
+    for (let i = 0; i < 1000 && prayCount(pk) === 5; i++) { pStreak++; pk = addDays(pk, -1); }
+    $("stPrS").textContent = pStreak + " gün";
   }
 
   // ---------- Gecikenler ----------
@@ -1370,7 +1423,7 @@
     }
   }
   const nowTimer = setInterval(() => {
-    if (current === todayKey() && !document.querySelector("dialog[open]")) renderTimeline(tasksFor(current));
+    if (current === todayKey() && !document.querySelector("dialog[open]")) { renderTimeline(tasksFor(current)); renderPrayers(); }
   }, 60000);
 
   // ---------- Alışkanlıklar ----------
@@ -1410,6 +1463,114 @@
   $("sleep").onchange = (e) => setSleep(e.target.value === "" ? NaN : parseFloat(String(e.target.value).replace(",", ".")));
   $("sleepm").onclick = () => setSleep((day().h.sleep ?? 8) - 0.5);
   $("sleepp").onclick = () => setSleep((day().h.sleep ?? 7) + 0.5);
+
+  // ---------- Namaz ----------
+  function prayCount(k) {
+    const n = days[k] && days[k].h && days[k].h.n;
+    return n ? PRAYERS.filter(p => n[p[0]]).length : 0;
+  }
+  function hijriMonth(k) {
+    try {
+      const parts = new Intl.DateTimeFormat("en-u-ca-islamic-umalqura", { month: "numeric" }).formatToParts(fromKey(k));
+      return Number((parts.find(p => p.type === "month") || {}).value) || 0;
+    } catch (e) { return 0; }
+  }
+  // Teravih, Ramazan'ın ilk gününden önceki akşam başlar, bayram arifesinde biter.
+  const isTeravih = (k) => hijriMonth(addDays(k, 1)) === 9;
+
+  // Vakit saatleri: Aladhan servisi, Diyanet yöntemi (method=13); her ay bir kez alınır.
+  const TIMES_KEY = "gunluk-isler-vakit";
+  let timesCache = {};
+  try { timesCache = JSON.parse((store && store.getItem(TIMES_KEY)) || "{}") || {}; } catch (e) { timesCache = {}; }
+  const timesBusy = {}, timesFail = {};
+  const asciiCity = (c) => c.replace(/[çÇğĞıİöÖşŞüÜ]/g, (ch) => ({ ç: "c", Ç: "C", ğ: "g", Ğ: "G", ı: "i", İ: "I", ö: "o", Ö: "O", ş: "s", Ş: "S", ü: "u", Ü: "U" })[ch]);
+  function timesFor(k) {
+    if (!settings.city) return null;
+    const mk = settings.city + "|" + k.slice(0, 7);
+    if (timesCache[mk]) return timesCache[mk][k] || null;
+    if (!timesBusy[mk] && !timesFail[mk]) fetchTimes(mk);
+    return null;
+  }
+  async function fetchTimes(mk) {
+    timesBusy[mk] = true;
+    const [city, ym] = mk.split("|");
+    const [y, m] = ym.split("-");
+    try {
+      const url = `https://api.aladhan.com/v1/calendarByCity/${y}/${Number(m)}?city=${encodeURIComponent(asciiCity(city))}&country=Turkey&method=13`;
+      const res = await fetch(url);
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      const json = await res.json();
+      const month = {};
+      for (const d of json.data || []) {
+        const [dd, mm, yy] = String(d.date.gregorian.date).split("-");
+        const t = {};
+        for (const [id, , api] of PRAYERS) t[id] = String(d.timings[api] || "").slice(0, 5);
+        month[`${yy}-${mm}-${dd}`] = t;
+      }
+      if (!Object.keys(month).length) throw new Error("boş yanıt");
+      // Sadece seçili şehrin en son üç ayını sakla
+      timesCache[mk] = month;
+      const keep = Object.keys(timesCache).filter(key => key.startsWith(city + "|")).sort().slice(-3);
+      for (const key of Object.keys(timesCache)) if (!keep.includes(key)) delete timesCache[key];
+      try { store && store.setItem(TIMES_KEY, JSON.stringify(timesCache)); } catch (e) {}
+    } catch (e) {
+      timesFail[mk] = true;
+      setTimeout(() => { delete timesFail[mk]; }, 60000);
+    }
+    timesBusy[mk] = false;
+    renderPrayers();
+  }
+  const nowHM = () => { const d = new Date(); return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); };
+
+  function togglePray(id) {
+    const d = day();
+    if (d.h.n[id]) delete d.h.n[id]; else d.h.n[id] = true;
+    save(current); render();
+  }
+  function prayButton(id, name, time, on, miss) {
+    const b = el("button", "pr" + (on ? " on" : miss ? " miss" : ""));
+    b.type = "button";
+    b.setAttribute("aria-pressed", String(on));
+    b.setAttribute("aria-label", name + (time ? " " + time : "") + (on ? ", kılındı" : miss ? ", kılınmadı" : ""));
+    b.append(el("span", "pk", on ? "✓" : miss ? "✕" : "○"), el("span", "pn", name));
+    if (time) b.append(el("span", "pt", time));
+    b.onclick = () => togglePray(id);
+    return b;
+  }
+  function renderPrayers() {
+    const n = day().h.n;
+    const tk = todayKey();
+    const times = timesFor(current);
+    const now = nowHM();
+    const box = $("prayers");
+    box.innerHTML = "";
+    PRAYERS.forEach(([id, name], i) => {
+      const on = !!n[id];
+      // Geçmiş günde kılınmayan ya da bugün bir sonraki vakit girmişken kılınmayan vakit kırmızı
+      let miss = !on && current < tk;
+      if (!on && current === tk && times) {
+        const next = PRAYERS[i + 1];
+        if (next && times[next[0]] && now >= times[next[0]]) miss = true;
+      }
+      box.append(prayButton(id, name, times ? times[id] : "", on, miss));
+    });
+    const extra = $("prayx");
+    extra.innerHTML = "";
+    if (fromKey(current).getDay() === 5) extra.append(prayButton("cu", "Cuma namazı", "", !!n.cu, !n.cu && current < tk));
+    if (isTeravih(current)) extra.append(prayButton("te", "Teravih", "", !!n.te, false));
+    const c = prayCount(current);
+    $("prayv").textContent = `${c} / 5 vakit`;
+    let hint = "Kıldığın vakte dokun; geri almak için tekrar dokun.";
+    if (!settings.city) hint += " Vakit saatlerini görmek için ⚙ Ayarlar'dan şehir seç.";
+    else if (!times) hint = timesFail[settings.city + "|" + current.slice(0, 7)] ? "Vakit saatleri alınamadı; internet bağlantını kontrol et." : "Vakit saatleri yükleniyor…";
+    else hint = `${settings.city} · Diyanet hesaplama yöntemi`;
+    $("prayhint").textContent = hint;
+  }
+  {
+    const s = $("prcity");
+    s.append(new Option("Saatleri gösterme", ""));
+    for (const c of CITIES) s.append(new Option(c, c));
+  }
 
   // ---------- Kategoriler ----------
   function fillCats() {
@@ -1456,6 +1617,7 @@
   $("openset").onclick = () => {
     draftCats = settings.cats.map(c => ({ ...c, orig: c.name }));
     $("watergoal").value = settings.water;
+    $("prcity").value = settings.city;
     $("newcat").value = "";
     renderCatRows();
     sdlg.showModal();
@@ -1484,7 +1646,7 @@
       if (c.orig && c.orig !== n) renames[c.orig] = n;
     }
     if (!cats.length) { toast("En az bir kategori olmalı"); return; }
-    settings = normSettings({ cats, water: $("watergoal").value });
+    settings = normSettings({ cats, water: $("watergoal").value, city: $("prcity").value });
     // Adı değişen kategorileri eski işlerde de güncelle
     const changed = new Set();
     if (Object.keys(renames).length) {
@@ -1616,6 +1778,7 @@
     renderOverdue();
     renderTimeline(all);
     renderHabits();
+    renderPrayers();
     renderStats();
     renderCal();
     renderCatChart();
